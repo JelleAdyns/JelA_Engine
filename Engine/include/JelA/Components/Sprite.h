@@ -9,6 +9,8 @@ namespace jela
     class Sprite final : public Component
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         explicit Sprite();
         explicit Sprite(int nrOfCols, int nrOfRows, float frameTime = 0.f, bool updateAutomatically = true, bool updateRows = false);
 

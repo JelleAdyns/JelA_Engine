@@ -8,6 +8,7 @@ namespace jela
     class LineRenderer final : public OutLineRenderer
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
 
         LineRenderer() = default;
         LineRenderer(const Point2f& point1, const Point2f& point2);

@@ -3,7 +3,6 @@
 
 namespace jela
 {
-    constexpr std::size_t Transform::MAX_AMOUNT{Scene::GetMaxObjects()};
 
     Transform::Transform(Vector2f position, float rotation, Vector2f scale):
         m_LocalTransform{.position = position, .rotation = rotation, .scale = scale}

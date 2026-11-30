@@ -11,6 +11,9 @@ namespace jela
     class TextRenderer : public Renderer
     {
     public:
+
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         void Start() override;
         void Draw() const override;
 

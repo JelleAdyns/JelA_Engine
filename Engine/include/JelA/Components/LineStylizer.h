@@ -5,7 +5,7 @@
 
 namespace jela
 {
-    class LineStylizer final : public Component
+    class LineStylizer : public Component
     {
 
         using Cap = StrokeStyle::Cap;
@@ -15,6 +15,8 @@ namespace jela
 
     public:
         const StrokeStyle& GetStrokeStyle() const;
+
+        static inline std::optional<size_t> MAX_AMOUNT{};
 
         void BeforeDraw() override;
 
@@ -45,7 +47,6 @@ namespace jela
 
         StrokeStyle m_StrokeStyle{};
     };
-
 }
 
 #endif //LINESTYLIZER_H

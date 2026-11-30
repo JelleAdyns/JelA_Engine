@@ -8,7 +8,8 @@ namespace jela
     class Transform : public Component
     {
     public:
-        static const std::size_t MAX_AMOUNT;
+
+        static inline std::optional<size_t> MAX_AMOUNT{};
 
         Transform() = default;
         Transform(Vector2f position, float rotation, Vector2f scale);

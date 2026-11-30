@@ -8,6 +8,9 @@ namespace jela
     class Polygon final : public Component
     {
     public:
+
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         Polygon():Polygon{{}}{}
         explicit Polygon(const std::vector<Point2f>& points, bool closeSegment = true):
             m_Polygon{std::forward<const std::vector<Point2f>&>(points), closeSegment}

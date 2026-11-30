@@ -141,7 +141,7 @@ namespace jela
 
         GameObject& ConsumeGameObject(GameObject&& gameObject);
 
-        static constexpr std::size_t POOL_SIZE = 10'000;
+        static constexpr std::size_t POOL_SIZE = 50'000'000;
 
         bool m_DrawGizmos{true};
         bool m_IsBeingDestroyed{false};

@@ -72,7 +72,11 @@ namespace jela
     // ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     template <bool NEVER_USE_OUTLINE>
-    class RectRendererBase : public PrimitiveRenderer<Rectf, NEVER_USE_OUTLINE>{};
+    class RectRendererBase : public PrimitiveRenderer<Rectf, NEVER_USE_OUTLINE>
+    {
+    public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
+    };
 
     using RectRenderer = RectRendererBase<false>;
     using RectRenderer_DiscardOutline = RectRendererBase<true>;
@@ -83,6 +87,8 @@ namespace jela
     class RoundedRectRendererBase : public PrimitiveRenderer<RoundedRectf, NEVER_USE_OUTLINE>
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         void SetRadius(float radiusX, float radiusY)
         {
             PrimitiveRenderer<RoundedRectf, NEVER_USE_OUTLINE>::GetPrimitive().xRadius = std::max(0.f, radiusX);
@@ -101,6 +107,7 @@ namespace jela
     class EllipseRendererBase : public PrimitiveRenderer<Ellipsef, NEVER_USE_OUTLINE>
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
         void SetRadius(float radiusX, float radiusY)
         {
             PrimitiveRenderer<Ellipsef, NEVER_USE_OUTLINE>::GetPrimitive().radiusX = std::max(0.f, radiusX);
@@ -119,6 +126,7 @@ namespace jela
     class CircleRendererBase : public PrimitiveRenderer<Circlef, NEVER_USE_OUTLINE>
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
         void SetRadius(float radius)
         {
             PrimitiveRenderer<Circlef, NEVER_USE_OUTLINE>::GetPrimitive().rad = std::max(0.f, radius);

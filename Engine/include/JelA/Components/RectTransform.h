@@ -10,6 +10,8 @@ namespace jela
     {
     public:
 
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         enum class Anchor : uint8_t
         {
             Left,Right,Up,Down,

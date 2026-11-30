@@ -8,6 +8,8 @@ namespace jela
     class Arc final : public Component
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         Arc():
             Arc{50,50}
         {}

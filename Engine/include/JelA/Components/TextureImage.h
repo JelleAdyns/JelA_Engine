@@ -12,6 +12,8 @@ namespace jela
     {
     public:
 
+        static inline std::optional<size_t> MAX_AMOUNT{};
+
         TextureImage() = default;
         explicit TextureImage(const tstring& textureName);
 

@@ -11,6 +11,7 @@ namespace jela
     class PolygonRendererBase : public FillableRenderer<NEVER_USE_OUTLINE>
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
         void Init() override
         {
             m_pPolygon = Component::GetOwner()->GetComponent<Polygon>();
@@ -40,6 +41,7 @@ namespace jela
     class ArcRendererBase : public FillableRenderer<NEVER_USE_OUTLINE>
     {
     public:
+        static inline std::optional<size_t> MAX_AMOUNT{};
         void Init() override
         {
             m_pArc = Component::GetOwner()->GetComponent<Arc>();

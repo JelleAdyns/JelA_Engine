@@ -38,25 +38,45 @@ namespace jela
         {
             if  constexpr (ComponentHasMaxAmount<T>::value)
             {
-                static_assert(std::is_same_v<const std::size_t, decltype(T::MAX_AMOUNT)>);
-                return T::MAX_AMOUNT;
+                auto& max = T::MAX_AMOUNT;
+                using MaxType = decltype(T::MAX_AMOUNT);
+                constexpr bool IsConstant = std::is_same_v<MaxType, const std::size_t>;
+                constexpr bool IsOptional = std::is_same_v<MaxType, std::optional<std::size_t>>;
+
+                static_assert(IsConstant || IsOptional);
+
+                if constexpr (IsConstant)
+                    return max;                     // Component specific Compile-time constant
+
+                else if constexpr (IsOptional)
+                {
+                    if (max.has_value())
+                    {
+                        if (max.value() > 0)
+                            return max.value();     // Component specific custom value
+
+                        OutputDebugString(std::format(_T("Optional MAX_AMOUNT had a value of 0. Resetting std::optional MAX_AMOUNT and continuing with {}...\n"),
+                            (BASE_MAX_AMOUNT.has_value() ? _T("BASE_MAX_AMOUNT") : _T("DEFAULT_MAX_AMOUNT"))).c_str());
+                        max.reset();
+                    }
+                }
             }
             else if consteval
             {
-                return DEFAULT_MAX_AMOUNT;
+                return DEFAULT_MAX_AMOUNT;          // Base Component default Compile-time constant
             }
-            else
-            {
-                if (BASE_MAX_AMOUNT.has_value())
-                    return BASE_MAX_AMOUNT.value();
-                return DEFAULT_MAX_AMOUNT;
-            }
+
+            if (BASE_MAX_AMOUNT.has_value())
+                return BASE_MAX_AMOUNT.value(); // Base Component custom default value
+
+            return DEFAULT_MAX_AMOUNT;
         }
 
-        static void SetMaxAmount(std::size_t maxAmount)
+        /* Pass '0' te reset to Default value.*/
+        static void SetMaxAmount(std::size_t newMaxAmount = 0)
         {
-            assert(maxAmount > 0);
-            BASE_MAX_AMOUNT = maxAmount;
+            if (newMaxAmount == 0) BASE_MAX_AMOUNT.reset();
+            BASE_MAX_AMOUNT = newMaxAmount;
         }
 
         virtual void BeforeDraw() {};
