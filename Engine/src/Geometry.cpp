@@ -114,7 +114,6 @@ namespace jela
 	}
 	bool PolygonGeometry::Recreate()
 	{
-		OutputDebugString(_T("Recreating the Polygon...\n"));
 		if (m_Points.empty()) return false;
 
 		HRESULT hr = S_OK;
@@ -335,7 +334,6 @@ namespace jela
 	}
 	bool ArcGeometry::Recreate()
 	{
-		OutputDebugString(_T("Recreating the Arc...\n"));
 		HRESULT hr = Geometry::Recreate();
 
 		if (!SUCCEEDED(hr)) return false;

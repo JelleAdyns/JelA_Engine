@@ -15,7 +15,7 @@ namespace jela
         m_GameObjectHandler.Clear();
         m_ComponentHandler.Clear();
     }
-    void Scene::InitObjects() const
+    void Scene::Init() const
     {
         m_ComponentHandler.InitComponents();
     }
@@ -76,8 +76,8 @@ namespace jela
         return pScene->ConsumeGameObject(std::forward<GameObject&&>(gameObject));
     }
 
-    Scene::GameObjectHandler::GameObjectHandler(SingleLinkAllocator& alloc):
-        m_GameObjectAlloc{std::type_identity<GameObject>{}, MAX_GAME_OBJECTS, alloc}
+    Scene::GameObjectHandler::GameObjectHandler(SingleLinkAllocator& alloc, std::size_t maxObjects):
+        m_GameObjectAlloc{std::type_identity<GameObject>{}, maxObjects, alloc}
     {}
     GameObject& Scene::GameObjectHandler::ConsumeGameObject(GameObject&& gameObject)
     {

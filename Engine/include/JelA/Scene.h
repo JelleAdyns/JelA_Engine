@@ -15,18 +15,18 @@ namespace jela
         class GameObjectHandler final
         {
         public:
-            explicit GameObjectHandler(SingleLinkAllocator& alloc);
+            explicit GameObjectHandler(SingleLinkAllocator& alloc, std::size_t maxObjects);
             ~GameObjectHandler() { Clear(); }
             GameObjectHandler(const GameObjectHandler& other) = delete;
             GameObjectHandler(GameObjectHandler&& other) noexcept = default;
             GameObjectHandler& operator=(const GameObjectHandler& other) = delete;
             GameObjectHandler& operator=(GameObjectHandler&& other) noexcept = delete;
 
+            std::size_t GetCapacity() const {return m_GameObjectAlloc.GetCapacity();}
             GameObject& ConsumeGameObject(GameObject&& gameObject);
             void RemoveDead();
             void Clear();
 
-            static constexpr std::size_t MAX_GAME_OBJECTS = 100;
             const std::vector<GameObject*>& GameObjects() const {return m_pGameObjects;}
         private:
 
@@ -92,14 +92,32 @@ namespace jela
 
     public:
 
-        static constexpr std::size_t GetMaxObjects() { return GameObjectHandler::MAX_GAME_OBJECTS; };
+        static constexpr std::size_t DEFAULT_MAX_GAME_OBJECTS = 100;
+        static constexpr std::size_t DEFAULT_POOL_SIZE = 50'000'000;
 
-        Scene() = default;
+        explicit Scene(std::size_t maxGameObjects):
+            Scene{maxGameObjects, DEFAULT_POOL_SIZE, false}
+        {}
+        explicit Scene(std::size_t poolSize, bool allowLargerSize):
+            Scene{DEFAULT_MAX_GAME_OBJECTS, poolSize, allowLargerSize}
+        {}
+        explicit Scene(std::size_t maxGameObjects, std::size_t poolSize, bool allowLargerPoolSize):
+            m_MemoryPool{poolSize, allowLargerPoolSize},
+            m_GameObjectHandler{m_MemoryPool, maxGameObjects}
+        {}
+        Scene():
+            m_MemoryPool{DEFAULT_POOL_SIZE},
+            m_GameObjectHandler{m_MemoryPool, DEFAULT_MAX_GAME_OBJECTS}
+        {}
+
+
         virtual ~Scene();
         Scene(const Scene&) = delete;
         Scene(Scene&&) noexcept = delete;
         Scene& operator=(const Scene&) = delete;
         Scene& operator=(Scene&&) noexcept = delete;
+
+        std::size_t GetMaxObjects() const { return m_GameObjectHandler.GetCapacity(); }
 
         virtual void Load() = 0;
         virtual void OnEnter() {}
@@ -107,7 +125,7 @@ namespace jela
         virtual void OnSuspend() {}
         virtual void OnResume() {}
 
-        void InitObjects() const;
+        void Init() const;
         void Start() const;
         void Draw() const;
         void Update();
@@ -141,13 +159,11 @@ namespace jela
 
         GameObject& ConsumeGameObject(GameObject&& gameObject);
 
-        static constexpr std::size_t POOL_SIZE = 50'000'000;
-
         bool m_DrawGizmos{true};
         bool m_IsBeingDestroyed{false};
-        BufferAllocator<POOL_SIZE> m_MemoryPool{};
+        SingleLinkAllocator m_MemoryPool;
 
-        GameObjectHandler m_GameObjectHandler{m_MemoryPool};
+        GameObjectHandler m_GameObjectHandler;
         ComponentHandler m_ComponentHandler{m_MemoryPool};
     };
 

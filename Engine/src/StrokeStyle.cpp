@@ -190,7 +190,6 @@ namespace jela
     }
     bool StrokeStyle::CreateStrokeStyle()
     {
-        OutputDebugString(_T("Creating Stroke Style...\n"));
         SafeRelease(&m_pStrokeStyle);
 
         HResultHandler hr {S_OK, _T("StrokeStyle::CreateStrokeStyle")};

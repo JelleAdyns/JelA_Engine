@@ -69,7 +69,7 @@ namespace jela
             Scene* pCreatedScene = m_Scenes.emplace_back(true, std::make_unique<SceneType>()).pScene.get();
 
             pCreatedScene->Load();        // Adding all necessary objects to the scene with their components
-            pCreatedScene->InitObjects(); // Initializing the components of the objects
+            pCreatedScene->Init(); // Initializing the components of the objects
             pCreatedScene->OnEnter();     // Final actions the user might want to perform after all objects are completely initialized
 
             m_SceneChanged = true;
