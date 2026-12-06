@@ -82,6 +82,8 @@ namespace jela
         {
             if constexpr (cIsTransform<T>)
             {
+                if constexpr (!std::derived_from<T, jela::Transform>)
+                    return m_pTransform;
                 return CastComponent<T>(m_pTransform);
             }
             else if constexpr (cDerivedRenderer<T>)
@@ -107,6 +109,7 @@ namespace jela
         void DrawWorldGizmos();
         void BeforeDraw() const;
         void Draw() const;
+        void FixedUpdate();
         void Update();
 
         void MarkDead();

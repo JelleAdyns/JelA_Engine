@@ -211,6 +211,11 @@ namespace jela
     {
         m_SecondsPerFrame = 1.f / FPS;
     }
+    void Engine::SetFixedTimeStep(float timeStep)
+    {
+        assert(timeStep > 0);
+        m_FixedTimeStep = timeStep;
+    }
 
     RenderManager* Engine::RenderMngr() const
     {
@@ -231,6 +236,10 @@ namespace jela
     const GameWindow* Engine::Window() const
     {
         return m_pWindow.get();
+    }
+    float Engine::GetFixedTimeStep() const
+    {
+        return m_FixedTimeStep;
     }
 
     float Engine::GetDeltaTime() const

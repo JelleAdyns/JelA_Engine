@@ -32,6 +32,11 @@ namespace jela
     {
         if (m_pRenderer) m_pRenderer->Draw();
     }
+    void GameObject::FixedUpdate()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->FixedUpdate();
+    }
     void GameObject::Update()
     {
         for (Component* pComp : m_Components | std::views::values)

@@ -31,7 +31,8 @@ namespace jela
                 m_Scenes.pop_back();
             }
 
-            return AddScene<SceneType>();
+            m_pActiveScene = AddScene<SceneType>();
+            return m_pActiveScene;
         }
 
         template <cDerivedScene SceneType>
@@ -43,7 +44,8 @@ namespace jela
                 m_Scenes.back().render = keepRenderingPrevScene;
             }
 
-            return AddScene<SceneType>();
+            m_pActiveScene = AddScene<SceneType>();
+            return m_pActiveScene;
         }
 
         void PopScene()
@@ -59,7 +61,8 @@ namespace jela
                 m_Scenes.back().render = true;
             }
 
-            m_SceneChanged = true;
+            if (m_Scenes.empty()) m_pActiveScene = nullptr;
+            else m_pActiveScene = m_Scenes.back().pScene.get();
         }
     private:
 
@@ -71,19 +74,21 @@ namespace jela
             pCreatedScene->Load();        // Adding all necessary objects to the scene with their components
             pCreatedScene->Init(); // Initializing the components of the objects
             pCreatedScene->OnEnter();     // Final actions the user might want to perform after all objects are completely initialized
-
-            m_SceneChanged = true;
+            pCreatedScene->Start();
 
             return pCreatedScene;
         }
+
+        void FixedUpdate();
+
         struct SceneInfo
         {
             bool render;
             std::unique_ptr<Scene> pScene;
         };
 
-        bool m_SceneChanged{true};
         bool m_FirstUpdatePassed{false};
+        float m_LagTime{};
         Scene* m_pActiveScene {nullptr};
         std::vector<SceneInfo> m_Scenes{}; // Technicaly used as a std::stack, but using std::vector to be able to iterate over all scenes in "Draw()"
     };

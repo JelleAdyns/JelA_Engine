@@ -46,9 +46,16 @@ namespace jela
 #endif
         }
     }
+    void Scene::FixedUpdate()
+    {
+        for (const auto& objs = m_GameObjectHandler.GameObjects();
+            GameObject* obj : objs)
+            obj->FixedUpdate();
+    }
     void Scene::Update()
     {
-        for (const auto & obj : m_GameObjectHandler.GameObjects())
+        for (const auto& objs = m_GameObjectHandler.GameObjects();
+            GameObject* obj : objs)
             obj->Update();
 
         m_GameObjectHandler.RemoveDead();

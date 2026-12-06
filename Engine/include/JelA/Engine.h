@@ -38,6 +38,7 @@ namespace jela
         void SetWindowDimensions(int width, int height, bool refreshWindowPos = true) const;
         void SetWindowScale(float scale) const;
         void SetFrameRate(int FPS);
+        void SetFixedTimeStep(float timeStep);
 
         // Getters
         RenderManager* RenderMngr() const;
@@ -47,6 +48,7 @@ namespace jela
         const GameWindow* Window() const;
 
 
+        float GetFixedTimeStep() const;
         float GetDeltaTime() const;
         float GetTotalTime() const;
         bool IsQuitting() const;
@@ -67,6 +69,7 @@ namespace jela
         tstring                         m_Title{};
 
         float                           m_SecondsPerFrame{};
+        float                           m_FixedTimeStep{0.02f};
         float                           m_DeltaTime{};
         float                           m_TotalTime{};
 

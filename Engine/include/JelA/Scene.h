@@ -128,6 +128,7 @@ namespace jela
         void Init() const;
         void Start() const;
         void Draw() const;
+        void FixedUpdate();
         void Update();
 
         bool IsBeingDestroyed() const { return m_IsBeingDestroyed; }

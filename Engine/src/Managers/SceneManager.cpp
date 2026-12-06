@@ -1,5 +1,6 @@
 #include "JelA/Managers/SceneManager.h"
 
+#include "JelA/Engine.h"
 #include "JelA/Scene.h"
 
 namespace jela
@@ -11,17 +12,22 @@ namespace jela
         for (const auto& [render, pScene] : m_Scenes)
             if(render) pScene->Draw();
     }
-    void SceneManager::Update()
+    void SceneManager::FixedUpdate()
     {
-        if (m_Scenes.empty()) return;
+        if (!m_pActiveScene) return;
 
-        if (m_SceneChanged)
+        m_LagTime += ENGINE.GetDeltaTime();
+
+        while (m_LagTime >= ENGINE.GetFixedTimeStep())
         {
-            m_pActiveScene = m_Scenes.back().pScene.get();
-            if (m_pActiveScene) m_pActiveScene->Start();
-            m_SceneChanged = false;
+            m_pActiveScene->FixedUpdate();
+            m_LagTime -= ENGINE.GetFixedTimeStep();
         }
 
+    }
+    void SceneManager::Update()
+    {
+        FixedUpdate();
         if (m_pActiveScene) m_pActiveScene->Update();
 
         m_FirstUpdatePassed = true;

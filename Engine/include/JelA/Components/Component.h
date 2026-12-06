@@ -85,6 +85,7 @@ namespace jela
 
         virtual void Init() {}
         virtual void Start() {}
+        virtual void FixedUpdate() {}
         virtual void Update() {}
 
         void SetOwner(ComponentOwnerKey, GameObject* pObject)
