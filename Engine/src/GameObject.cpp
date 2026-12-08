@@ -44,32 +44,31 @@ namespace jela
     }
     void GameObject::MarkDead()
     {
-        m_IsDead = true;
-        if(m_pParent != nullptr) SetParent(nullptr, true);
+        MarkDead(true);
+    }
+    void GameObject::SetParent(GameObject& pNewParent, bool keepWorldPosition)
+    {
+        SetParent(&pNewParent, keepWorldPosition);
+    }
+    void GameObject::SetParent(GameObject* pNewParent, bool keepWorldPosition)
+    {
+        if (pNewParent == nullptr) return SetParent(nullptr);
 
-        std::ranges::for_each(m_pChildren, [&](GameObject* pChild)
-            {
-                pChild->MarkDead();
-            });
-    }
-    void GameObject::SetParent(GameObject& pParent, bool keepWorldPosition)
-    {
-        SetParent(&pParent, keepWorldPosition);
-    }
-    void GameObject::SetParent(GameObject* pParent, bool keepWorldPosition)
-    {
-        if (pParent == m_pParent || pParent == this || IsChild(pParent))
+        if (pNewParent == m_pParent || pNewParent == this || IsChild(pNewParent))
             throw std::invalid_argument("Trying to set an invalid parent!");
 
         const auto t = m_pTransform;
-
-        if (pParent == nullptr) t->SetLocalPos(t->WorldPosition());
-        else if (keepWorldPosition) t->SetLocalPos(t->WorldPosition() - pParent->m_pTransform->WorldPosition());
+        if (keepWorldPosition) t->SetLocalPos(t->WorldPosition() - pNewParent->m_pTransform->WorldPosition());
         else t->SetTransformDirty();
 
-        if (m_pParent != nullptr) std::erase(m_pParent->m_pChildren, this);
-        m_pParent = pParent;
+        RemoveFromCurrentParent();
+        m_pParent = pNewParent;
+
         if (m_pParent != nullptr) m_pParent->m_pChildren.emplace_back(this);
+    }
+    void GameObject::SetParent(std::nullptr_t)
+    {
+        SetParent(nullptr, true);
     }
     bool GameObject::IsChild(const GameObject& pGameObject) const
     {
@@ -88,6 +87,37 @@ namespace jela
         m_RendererTypeID{typeid(Renderer)}
     {
         AddComponent<jela::Transform>();
+    }
+    void GameObject::MarkDead(bool isRootOfTheDead)
+    {
+        m_IsDead = true;
+
+        // Only the root should erase itself from its parents children,
+        SetParent(nullptr, isRootOfTheDead);
+
+        // otherwise the 'm_pChildren' vector changes in size while we're iterating over it, causing UB.
+        std::ranges::for_each(m_pChildren, [](GameObject* pChild){ pChild->MarkDead(false); });
+
+        // So, we erase the children AFTER iterating over them.
+        m_pChildren.clear();
+    }
+    void GameObject::SetParent(std::nullptr_t, bool eraseFromParentsChildren)
+    {
+        if (m_pParent == nullptr) return;
+
+        m_pTransform->SetLocalPos(m_pTransform->WorldPosition());
+
+        if (eraseFromParentsChildren) RemoveFromCurrentParent();
+        m_pParent = nullptr;
+    }
+    void GameObject::RemoveFromCurrentParent()
+    {
+        if (!m_pParent) return;
+
+        auto& children = m_pParent->m_pChildren;
+        if (const auto it = std::ranges::find(children, this);
+            it != children.cend())
+            children.erase(it);
     }
     GameObject::~GameObject()
     {

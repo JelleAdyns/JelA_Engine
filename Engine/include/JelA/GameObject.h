@@ -119,8 +119,9 @@ namespace jela
         Transform* Transform() const { return m_pTransform; }
         GameObject* Parent() const { return m_pParent; }
 
-        void SetParent(GameObject& pParent, bool keepWorldPosition);
-        void SetParent(GameObject* pParent, bool keepWorldPosition);
+        void SetParent(GameObject& pNewParent, bool keepWorldPosition);
+        void SetParent(GameObject* pNewParent, bool keepWorldPosition);
+        void SetParent(std::nullptr_t pNewParent);
         bool IsChild(const GameObject& pGameObject) const;
         bool IsChild(const GameObject* pGameObject) const;
 
@@ -138,6 +139,9 @@ namespace jela
 
             return p;
         }
+        void MarkDead(bool isRootOfTheDead);
+        void SetParent(std::nullptr_t pNewParent, bool eraseFromParentsChildren);
+        void RemoveFromCurrentParent();
         bool m_IsPartOfScene{false};
         bool m_IsDead{false};
         Scene* m_pScene;
