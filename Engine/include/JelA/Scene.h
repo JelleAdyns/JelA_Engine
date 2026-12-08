@@ -59,6 +59,7 @@ namespace jela
                 void swap(AnyComponent& other) noexcept;
                 friend void swap(AnyComponent& a, AnyComponent& b) noexcept { a.swap(b); }
 
+                void DestroyObject();
             private:
                 template <cDerivedComponent T> AnyComponent(T* component, ComponentAllocator& alloc);
 
@@ -181,6 +182,8 @@ namespace jela
     template <cDerivedComponent T>
     T* Scene::ComponentHandler::AnyComponent::Get() const
     {
+        assert((m_pComponent && "Trying to get a destroyed component"));
+
         if (auto p = dynamic_cast<T*>(m_pComponent); p != nullptr)
             return p;
 
@@ -213,24 +216,27 @@ namespace jela
     {
         if (pCompsToRemove.empty()) return;
 
-        std::size_t firstRemovedIndex{std::numeric_limits<std::size_t>::max()};
-        std::erase_if(m_Components, [&pCompsToRemove, &firstRemovedIndex](const AnyComponent& anyComp)
+        // Destroy Component Objects
+        for (Component* pCompToRemove : pCompsToRemove)
         {
-            const bool remove = std::ranges::any_of(pCompsToRemove,
-                [&anyComp](const Component* pCompToRemove)
-                {
-                    return anyComp.GetBasePointer() == pCompToRemove;
-                });
+            m_Components.at(pCompToRemove->GetBufferIndex()).DestroyObject();
+            pCompToRemove = nullptr;
+        }
 
-            if (remove)
-            {
-                if (const auto curIndex = anyComp.GetBasePointer()->GetBufferIndex(); curIndex < firstRemovedIndex)
-                    firstRemovedIndex = curIndex;
-            }
+        // Erase AnyComponent-objects holding the destroyed components
+        std::size_t firstRemovedIndex{std::numeric_limits<std::size_t>::max()};
+        std::erase_if(m_Components, [&firstRemovedIndex, i = 0](const AnyComponent& anyComp) mutable
+        {
+            const bool remove = anyComp.GetBasePointer() == nullptr;
+
+            if (remove && i < firstRemovedIndex) firstRemovedIndex = i;
+
+            ++i;
 
             return remove;
         });
 
+        // Update indices of the remaining components (starting from the first removed one)
         std::ranges::for_each(m_Components | std::views::drop(firstRemovedIndex),
             [i = firstRemovedIndex](const AnyComponent& anyComp) mutable
             {

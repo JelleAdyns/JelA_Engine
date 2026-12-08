@@ -94,13 +94,16 @@ namespace jela
     }
     void Scene::GameObjectHandler::RemoveDead()
     {
-        auto rangeToRemove = std::ranges::remove_if(m_pGameObjects, [](const GameObject* pGameObject)
+        std::ranges::for_each(m_pGameObjects, [this](GameObject*& pGameObject)
         {
-            return pGameObject->IsDead();
+            if (pGameObject && pGameObject->IsDead())
+            {
+                DestroyGameObject(pGameObject);
+                pGameObject = nullptr;
+            }
         });
 
-        std::ranges::for_each(rangeToRemove, [this](GameObject* pGameObject){DestroyGameObject(pGameObject);});
-        m_pGameObjects.erase(rangeToRemove.begin(), rangeToRemove.end());
+        std::erase(m_pGameObjects, nullptr);
     }
     void Scene::GameObjectHandler::Clear()
     {
@@ -122,11 +125,7 @@ namespace jela
     }
     Scene::ComponentHandler::AnyComponent::~AnyComponent()
     {
-        if (m_pComponent)
-        {
-            std::destroy_at(m_pComponent);
-            operator delete(m_pComponent, m_Alloc);
-        }
+        DestroyObject();
     }
     Scene::ComponentHandler::AnyComponent::AnyComponent(AnyComponent&& other) noexcept:
         m_pComponent{std::exchange(other.m_pComponent, nullptr)},
@@ -141,6 +140,15 @@ namespace jela
     {
         std::swap(m_pComponent, other.m_pComponent);
         std::swap(m_Alloc, other.m_Alloc);
+    }
+    void Scene::ComponentHandler::AnyComponent::DestroyObject()
+    {
+        if (m_pComponent)
+        {
+            std::destroy_at(m_pComponent);
+            operator delete(m_pComponent, m_Alloc);
+            m_pComponent = nullptr;
+        }
     }
     Scene::ComponentHandler::ComponentHandler(SingleLinkAllocator& alloc):
         m_rAlloc{alloc}
