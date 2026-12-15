@@ -78,6 +78,11 @@ set(LIB_SOURCES
         src/Components/Renderers/LineRenderer.cpp
         src/StrokeStyle.cpp
         src/Components/LineStylizer.cpp
+        include/JelA/Components/Collision/Collider.h
+        include/JelA/Components/Collision/CircleCollider.h
+        include/JelA/Components/Collision/RectangleCollider.h
+        src/Components/Collision/Collider.cpp
+        src/Components/Collision/CircleCollider.cpp
 )
 
 set(LIB_HEADERS ${LIB_SOURCES})
