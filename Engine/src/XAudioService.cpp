@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <mutex>
 #include <map>
+#include <utility>
 
 // Shoutout: ChiliTomatoNoodle
 // https://www.youtube.com/watch?v=T51Eqbbald4&t=2888s
@@ -24,7 +25,7 @@ namespace jela
         m_NrOfChannelsPerFormat = amount;
     }
 
-    bool operator==(const WAVEFORMATEX& lhs, const WAVEFORMATEX& rhs)
+    static bool operator==(const WAVEFORMATEX& lhs, const WAVEFORMATEX& rhs)
     {
         return lhs.cbSize == rhs.cbSize &&
                lhs.wFormatTag == rhs.wFormatTag &&
@@ -344,8 +345,8 @@ namespace jela
                         int fourccResult{};
 
                         filePosition = file.read(reinterpret_cast<char*>(&fourccResult), nrOfFourccChars).tellg();
-                        if (fourccResult != static_cast<int>(WaveCode::RIFF))
-                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_RIFF) when reading Sound file. Got {} instead.\n", static_cast<int>(WaveCode::RIFF), fourccResult) };
+                        if (fourccResult != std::to_underlying(WaveCode::RIFF))
+                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_RIFF) when reading Sound file. Got {} instead.\n", std::to_underlying(WaveCode::RIFF), fourccResult) };
 
                         unsigned int fileSize{ 0 };
                         filePosition = file.read(reinterpret_cast<char*>(&fileSize), nrOfFourccChars).tellg();
@@ -356,8 +357,8 @@ namespace jela
                             };
 
                         filePosition = file.read(reinterpret_cast<char*>(&fourccResult), nrOfFourccChars).tellg();
-                        if (fourccResult != static_cast<int>(WaveCode::WAVE))
-                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_WAVE) when reading Sound file. Got {} instead.\n", static_cast<int>(WaveCode::WAVE), fourccResult) };
+                        if (fourccResult != std::to_underlying(WaveCode::WAVE))
+                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_WAVE) when reading Sound file. Got {} instead.\n", std::to_underlying(WaveCode::WAVE), fourccResult) };
 
                         unsigned int chunkSize{};
 
@@ -371,7 +372,7 @@ namespace jela
                                 filePosition = file.read(reinterpret_cast<char*>(&fourccResult), nrOfFourccChars).
                                         tellg();
 
-                                if (fourccResult != static_cast<int>(waveCode)) // did not find chuck
+                                if (fourccResult != std::to_underlying(waveCode)) // did not find chuck
                                 {
                                     filePosition = file.read(reinterpret_cast<char*>(&chunkSize), sizeof(chunkSize)).
                                             tellg();
@@ -401,10 +402,10 @@ namespace jela
                         };
 
                         if (!findChunk(WaveCode::FMT))
-                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_FMT) format not found when reading Sound file.\n", static_cast<int>(WaveCode::FMT)) };
+                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_FMT) format not found when reading Sound file.\n", std::to_underlying(WaveCode::FMT)) };
 
                         if (!findChunk(WaveCode::DATA))
-                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_DATA) data not found when reading Sound file.\n", static_cast<int>(WaveCode::DATA)) };
+                            throw FileLoadException{ std::format("Expected {} (WAVE_CODE_DATA) data not found when reading Sound file.\n", std::to_underlying(WaveCode::DATA)) };
                     }
                     else throw FileLoadException{ std::format("File path {} was found but file could not be opened. Error occurred when trying to add a sound file.", filePath.string()) };
                 }
@@ -427,7 +428,7 @@ namespace jela
 
             void RemoveChannel(const AudioImpl::Channel* pChannel)
             {
-                std::lock_guard<std::mutex> lock{ m_ChannelsMutex };
+                std::scoped_lock lock{ m_ChannelsMutex };
                 for (std::size_t index = 0; index < m_ActiveChannelPtrs.size(); ++index)
                 {
                     auto& pCurrChannel = m_ActiveChannelPtrs.at(index);
@@ -579,6 +580,7 @@ namespace jela
                 void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override {}
             };
 
+            bool m_IsPaused{ false };
             XAUDIO2_BUFFER m_XAudioBuffer{};
             IXAudio2SourceVoice* m_pAudioVoice{ nullptr };
             // does this need to be synchronized?
@@ -586,7 +588,6 @@ namespace jela
             AudioFile* m_pAudioFile{ nullptr };
             const WAVEFORMATEX* const m_pFormat{ nullptr };
             AudioImpl* const m_pAudioSystem{ nullptr };
-            bool m_IsPaused{ false };
 
             inline static VoiceCallback m_Callback{};
         };
@@ -603,7 +604,7 @@ namespace jela
 
             const auto pFormat = m_VecSupportedFormats.emplace_back(std::make_unique<WAVEFORMATEX>(extractedFormat)).get();
 
-            std::lock_guard<std::mutex> lock{ m_ChannelMutex };
+            std::scoped_lock lock{ m_ChannelMutex };
             m_ChannelPools.try_emplace(pFormat, FormatChannelPool{ this, pFormat });
 
             return pFormat;
@@ -611,7 +612,7 @@ namespace jela
 
         void PlayAudioFile(class AudioFile& s, bool repeat, float vol, float frequency, SoundInstanceID& instanceId)
         {
-            std::lock_guard<std::mutex> lock{ m_ChannelMutex };
+            std::scoped_lock lock{ m_ChannelMutex };
             const WAVEFORMATEX* const pSoundFormat{ s.GetFormatPtr() };
             if (m_ChannelPools.contains(pSoundFormat))
             {
@@ -630,7 +631,7 @@ namespace jela
 
         void DeactivateChannel(Channel& channel)
         {
-            std::lock_guard<std::mutex> lock{ m_ChannelMutex };
+            std::scoped_lock lock{ m_ChannelMutex };
             if (m_ChannelPools.contains(channel.GetFormatPtr()))
             {
                 auto& [idles, actives] = m_ChannelPools.at(channel.GetFormatPtr());
@@ -662,7 +663,7 @@ namespace jela
 
             static constexpr size_t amountOfChannels{ 64 };
 
-            // We store unique ptrs in order for the Channel objects to stay in the same place in memory
+            // We store unique ptrs so the Channel objects stay in the same place in memory
             // This is necessary for the async callback (in the Channel class) that points to a channel object somewhere in memory
             std::vector<std::unique_ptr<AudioImpl::Channel>> idleChannelPtrs{};
             std::vector<std::unique_ptr<AudioImpl::Channel>> activeChannelPtrs{};
