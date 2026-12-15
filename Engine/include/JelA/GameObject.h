@@ -111,12 +111,19 @@ namespace jela
         void Draw() const;
         void FixedUpdate();
         void Update();
+        void OnCollisionStart();
+        void OnCollision();
+        void OnCollisionEnd();
+        void OnTriggerStart();
+        void OnTrigger();
+        void OnTriggerEnd();
 
         void MarkDead();
         bool IsDead() const { return m_IsDead; }
 
-        const std::vector<GameObject*>& Children() const { return m_pChildren; }
         Transform* Transform() const { return m_pTransform; }
+
+        const std::vector<GameObject*>& Children() const { return m_pChildren; }
         GameObject* Parent() const { return m_pParent; }
 
         void SetParent(GameObject& pNewParent, bool keepWorldPosition);
@@ -142,6 +149,7 @@ namespace jela
         void MarkDead(bool isRootOfTheDead);
         void SetParent(std::nullptr_t pNewParent, bool eraseFromParentsChildren);
         void RemoveFromCurrentParent();
+
         bool m_IsPartOfScene{false};
         bool m_IsDead{false};
         Scene* m_pScene;

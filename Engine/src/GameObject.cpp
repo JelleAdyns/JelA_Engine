@@ -42,6 +42,37 @@ namespace jela
         for (Component* pComp : m_Components | std::views::values)
             pComp->Update();
     }
+    void GameObject::OnCollisionStart()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnCollisionStart();
+    }
+    void GameObject::OnCollision()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnCollision();
+    }
+    void GameObject::OnCollisionEnd()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnCollisionEnd();
+    }
+    void GameObject::OnTriggerStart()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnTriggerStart();
+    }
+    void GameObject::OnTrigger()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnTrigger();
+    }
+    void GameObject::OnTriggerEnd()
+    {
+        for (Component* pComp : m_Components | std::views::values)
+            pComp->OnTriggerEnd();
+    }
+
     void GameObject::MarkDead()
     {
         MarkDead(true);

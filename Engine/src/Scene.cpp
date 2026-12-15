@@ -6,6 +6,7 @@
 #include "JelA/GameObject.h"
 #include "JelA/Components/Transform.h"
 #include "JelA/Utils.h"
+#include "JelA/Components/Collision/Collider.h"
 
 namespace jela
 {
@@ -51,6 +52,8 @@ namespace jela
         for (const auto& objs = m_GameObjectHandler.GameObjects();
             GameObject* obj : objs)
             obj->FixedUpdate();
+
+        m_ComponentHandler.HandleCollision();
     }
     void Scene::Update()
     {
@@ -81,42 +84,6 @@ namespace jela
     GameObject& Scene::GameObjectDoor::ConsumeGameObject(Scene* pScene, GameObject&& gameObject)
     {
         return pScene->ConsumeGameObject(std::forward<GameObject&&>(gameObject));
-    }
-
-    Scene::GameObjectHandler::GameObjectHandler(SingleLinkAllocator& alloc, std::size_t maxObjects):
-        m_GameObjectAlloc{std::type_identity<GameObject>{}, maxObjects, alloc}
-    {}
-    GameObject& Scene::GameObjectHandler::ConsumeGameObject(GameObject&& gameObject)
-    {
-        auto* p = static_cast<GameObject*>(m_GameObjectAlloc.Acquire(sizeof(GameObject)));
-        p = new (p) GameObject{std::move(gameObject)};
-        return *(m_pGameObjects.emplace_back(p));
-    }
-    void Scene::GameObjectHandler::RemoveDead()
-    {
-        std::ranges::for_each(m_pGameObjects, [this](GameObject*& pGameObject)
-        {
-            if (pGameObject && pGameObject->IsDead())
-            {
-                DestroyGameObject(pGameObject);
-                pGameObject = nullptr;
-            }
-        });
-
-        std::erase(m_pGameObjects, nullptr);
-    }
-    void Scene::GameObjectHandler::Clear()
-    {
-        for (const auto pObject : m_pGameObjects)
-            DestroyGameObject(pObject);
-
-        m_pGameObjects.clear();
-    }
-    void Scene::GameObjectHandler::DestroyGameObject(GameObject* pGameObject)
-    {
-        if (!pGameObject) return;
-        std::destroy_at(pGameObject);
-        operator delete(pGameObject, m_GameObjectAlloc);
     }
 
     Component* Scene::ComponentHandler::AnyComponent::GetBasePointer() const
@@ -157,6 +124,8 @@ namespace jela
     {
         auto index = pCompToRemove->GetBufferIndex();
         utils::SwapEraseOnVector(m_Components, index);
+        TryRemoveCollider(pCompToRemove);
+
         if (m_Components.empty()) return;
         if (index == m_Components.size()) --index;
         m_Components.at(index).GetBasePointer()->SetBufferIndex(BufferOwnerKey{}, index);
@@ -177,10 +146,52 @@ namespace jela
                  pComp.GetBasePointer()->Start();
              });
     }
+    void Scene::ComponentHandler::HandleCollision() const
+    {
+        auto size = m_pColliderComps.size();
+        for (decltype(size) indexA = 0; indexA < size; ++indexA)
+        {
+            const auto pColliderA = m_pColliderComps[indexA];
+            const bool AIsTrigger = pColliderA->IsTrigger();
+
+            for (decltype(size) indexB = indexA + 1; indexB < size; ++indexB)
+            {
+                const auto pColliderB = m_pColliderComps[indexB];
+                if (pColliderA == pColliderB) continue;
+
+                const bool BIsTrigger = pColliderB->IsTrigger();
+
+                if (AIsTrigger && BIsTrigger) continue;
+
+                const bool collided = pColliderA->CheckCollision(pColliderB->GetSpecificCollider());
+
+                pColliderA->HandleCollisionResult(collided);
+                pColliderB->HandleCollisionResult(collided);
+
+                if (collided && !AIsTrigger && !BIsTrigger)
+                {
+                    pColliderA->ResolveCollision(pColliderB->GetSpecificCollider());
+                }
+
+            }
+        }
+    }
     void Scene::ComponentHandler::Clear()
     {
         // First destroy the components, then the allocators.
         m_Components.clear();
         m_Allocs.clear();
+    }
+    
+    bool Scene::ComponentHandler::TryRemoveCollider(const void* pComponentAddress)
+    {
+        if (const auto it = std::ranges::find(m_pColliderComps, pComponentAddress);
+            it != m_pColliderComps.cend())
+        {
+            m_pColliderComps.erase(it);
+            return true;
+        }
+
+        return false;
     }
 }

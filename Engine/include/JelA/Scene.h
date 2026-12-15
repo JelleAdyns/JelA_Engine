@@ -7,6 +7,7 @@
 
 namespace jela
 {
+    class Collider;
     class GameObject;
 
     class Scene
@@ -82,12 +83,15 @@ namespace jela
 
             void InitComponents() const;
             void StartComponents() const;
+            void HandleCollision() const;
 
             void Clear();
 
         private:
+            bool TryRemoveCollider(const void* pComponentAddress);
             SingleLinkAllocator& m_rAlloc;
             std::vector<AnyComponent> m_Components{};
+            std::vector<Collider*> m_pColliderComps{};
             std::unordered_map<std::type_index, ComponentAllocator> m_Allocs{};
         };
 
@@ -208,7 +212,12 @@ namespace jela
 
         m_Components.emplace_back(AnyComponent::make_component<T>(m_Allocs.at(typeID),std::forward<Args>(args)...));
         auto typeComp = m_Components.back().Get<T>();
-        typeComp->SetBufferIndex(BufferOwnerKey{}, m_Components.size() - 1);
+        auto compIndex = m_Components.size() - 1;
+        typeComp->SetBufferIndex(BufferOwnerKey{}, compIndex);
+
+        if constexpr (std::derived_from<T, Collider>)
+            m_pColliderComps.emplace_back(typeComp);
+
         return typeComp;
     }
     template <template <typename> class Container>
@@ -218,21 +227,22 @@ namespace jela
 
         // Destroy Component Objects
         for (Component* pCompToRemove : pCompsToRemove)
-        {
             m_Components.at(pCompToRemove->GetBufferIndex()).DestroyObject();
-            pCompToRemove = nullptr;
-        }
 
         // Erase AnyComponent-objects holding the destroyed components
         std::size_t firstRemovedIndex{std::numeric_limits<std::size_t>::max()};
-        std::erase_if(m_Components, [&firstRemovedIndex, i = 0](const AnyComponent& anyComp) mutable
+        std::erase_if(m_Components, [this, &firstRemovedIndex, i = 0](const AnyComponent& anyComp) mutable
         {
-            const bool remove = anyComp.GetBasePointer() == nullptr;
+            const auto basePointer = anyComp.GetBasePointer();
+            const bool remove = basePointer == nullptr;
 
-            if (remove && i < firstRemovedIndex) firstRemovedIndex = i;
+            if (remove)
+            {
+                TryRemoveCollider(basePointer);
+                if (i < firstRemovedIndex) firstRemovedIndex = i;
+            }
 
             ++i;
-
             return remove;
         });
 

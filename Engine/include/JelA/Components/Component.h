@@ -17,6 +17,9 @@ namespace jela
             (!std::is_same_v<DerivedType,Component>);
 
 
+    template<typename DerivedType>
+    concept cComponentWithMaxAmount = cDerivedComponent<DerivedType> && requires{ DerivedType::MAX_AMOUNT;};
+
     class BufferOwnerKey final
     {
         friend class Scene;
@@ -36,7 +39,7 @@ namespace jela
         template <cDerivedComponent T>
         static constexpr std::size_t GetMaxAmount()
         {
-            if  constexpr (ComponentHasMaxAmount<T>::value)
+            if  constexpr (cComponentWithMaxAmount<T>)
             {
                 auto& max = T::MAX_AMOUNT;
                 using MaxType = decltype(T::MAX_AMOUNT);
@@ -45,15 +48,14 @@ namespace jela
 
                 static_assert(IsConstant || IsOptional);
 
-                if constexpr (IsConstant)
-                    return max;                     // Component specific Compile-time constant
+                if constexpr (IsConstant) return max;   // Component specific Compile-time constant
 
                 else if constexpr (IsOptional)
                 {
                     if (max.has_value())
                     {
                         if (max.value() > 0)
-                            return max.value();     // Component specific custom value
+                            return max.value();         // Component specific custom value
 
                         OutputDebugString(std::format(_T("Optional MAX_AMOUNT had a value of 0. Resetting std::optional MAX_AMOUNT and continuing with {}...\n"),
                             (BASE_MAX_AMOUNT.has_value() ? _T("BASE_MAX_AMOUNT") : _T("DEFAULT_MAX_AMOUNT"))).c_str());
@@ -63,11 +65,11 @@ namespace jela
             }
             else if consteval
             {
-                return DEFAULT_MAX_AMOUNT;          // Base Component default Compile-time constant
+                return DEFAULT_MAX_AMOUNT;              // Base Component default Compile-time constant
             }
 
             if (BASE_MAX_AMOUNT.has_value())
-                return BASE_MAX_AMOUNT.value(); // Base Component custom default value
+                return BASE_MAX_AMOUNT.value();         // Base Component custom default value
 
             return DEFAULT_MAX_AMOUNT;
         }
@@ -88,6 +90,14 @@ namespace jela
         virtual void FixedUpdate() {}
         virtual void Update() {}
 
+        virtual void OnCollisionStart() {}
+        virtual void OnCollision() {}
+        virtual void OnCollisionEnd() {}
+
+        virtual void OnTriggerStart() {}
+        virtual void OnTrigger() {}
+        virtual void OnTriggerEnd() {}
+
         void SetOwner(ComponentOwnerKey, GameObject* pObject)
         {
             if (!pObject) throw std::invalid_argument{"pObject is nullptr!"};
@@ -102,26 +112,15 @@ namespace jela
         Component& operator=(const Component& other) = default;
         Component& operator=(Component&& other) noexcept = default;
 
-    protected:
-        Component() = default;
-
         GameObject* GetOwner() const
         {
             if (m_pOwner) return m_pOwner;
             throw std::runtime_error{"Owner GameObject is nullptr!"};
         }
+    protected:
+        Component() = default;
 
     private:
-        template<typename T> class ComponentHasMaxAmount
-        {
-            // ReSharper disable once CppFunctionIsNotImplemented
-            template<typename> static std::false_type test(...);
-            // ReSharper disable once CppFunctionIsNotImplemented
-            template<typename U> static decltype(U::MAX_AMOUNT, std::true_type()) test(int);
-
-        public:
-            static constexpr bool value = std::is_same_v<decltype(test<T>(0)), std::true_type>;
-        };
         static inline std::optional<std::size_t> BASE_MAX_AMOUNT {};
 
         GameObject* m_pOwner{};
