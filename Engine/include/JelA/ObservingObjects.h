@@ -10,9 +10,7 @@ namespace jela
     struct ObjectObserved
     {
         template <typename ...Args>
-        ObjectObserved(Args&&... args) :
-            object{ args... }
-        {}
+        ObjectObserved(Args&&... args) : object{ args... } {}
 
         ~ObjectObserved() { pOnResourceDestroy.NotifyObservers(); }
 
@@ -21,15 +19,16 @@ namespace jela
         ObjectObserved& operator= (const ObjectObserved&) = default;
         ObjectObserved& operator= (ObjectObserved&&) noexcept = default;
 
-        Subject<>* GetSubject() const {return &pOnResourceDestroy;}
+        Subject<Observer<>>* GetSubject() const {return &pOnResourceDestroy;}
 
         T object;
     private:
-        mutable Subject<> pOnResourceDestroy{};
+        mutable Subject<Observer<>> pOnResourceDestroy{};
     };
 
 
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
+
+    template <bool SUBJECT_HAS_SINGULAR_OBSERVER, cEasyConstruct ObjectType, typename ...SubjectArgs>
     struct ObservingObject : public Observer<SubjectArgs...>
     {
         virtual ~ObservingObject() { RemoveFromSubject(); }
@@ -41,12 +40,17 @@ namespace jela
 
         void swap(ObservingObject& other) noexcept;
         friend void swap(ObservingObject& a, ObservingObject& b) noexcept { a.swap(b); }
+
     protected:
+
+        using Obs = Observer<SubjectArgs...>;
+        using Subj =        Subject<Obs, SUBJECT_HAS_SINGULAR_OBSERVER>;
+        using NonUsedSubj = Subject<Obs, !SUBJECT_HAS_SINGULAR_OBSERVER>;
 
         // Constructors
         ObservingObject() = default;
-        explicit ObservingObject(Subject<SubjectArgs...>* pSubject, const ObjectType& value);
-        explicit ObservingObject(Subject<SubjectArgs...>* pSubject, ObjectType&& value);
+        explicit ObservingObject(Subj* pSubject, const ObjectType& value);
+        explicit ObservingObject(Subj* pSubject, ObjectType&& value);
         template <typename U>
         explicit ObservingObject(const ObjectObserved<U>& observedObject, const ObjectType& value);
         template <typename U>
@@ -55,18 +59,21 @@ namespace jela
 
         // Interface implementations
         void Notify(SubjectArgs...) override {};
-        void OnSubjectDestroy(Subject<SubjectArgs...>* pSubject) override
+        void OnSubjectDestroy(Subj* pSubject) override
         {
             if (pSubject == m_pSubject) ResetSubject();
         }
-        void OnSubjectCopied(Subject<SubjectArgs...>* pCopiedSubject, Subject<SubjectArgs...>* pOverwrittenSubject ) override
+        void OnSubjectCopied(Subj* pCopiedSubject, Subj* pOverwrittenSubject ) override
         {
             if (pOverwrittenSubject == m_pSubject) m_pSubject = pCopiedSubject;
         }
-        void OnSubjectMoved(Subject<SubjectArgs...>* pPrevSubject, Subject<SubjectArgs...>* pNewSubject ) override
+        void OnSubjectMoved(Subj* pPrevSubject, Subj* pNewSubject ) override
         {
             if (pPrevSubject == m_pSubject) m_pSubject = pNewSubject;
         }
+        void OnSubjectDestroy(NonUsedSubj*) override{}
+        void OnSubjectCopied(NonUsedSubj*, NonUsedSubj* ) override{}
+        void OnSubjectMoved(NonUsedSubj*, NonUsedSubj* ) override{}
 
         // Observing Object Value
         void SetValue(const ObjectType& newValue) { m_ValueObservingTheObject = newValue; }
@@ -77,23 +84,23 @@ namespace jela
         void AddToSubject() { if (m_pSubject) m_pSubject->AddObserver(this); }
         void RemoveFromSubject() { if (m_pSubject) m_pSubject->RemoveObserver(this); }
         void ResetSubject() { m_pSubject = nullptr; }
-        const Subject<SubjectArgs...>* GetSubject() const {return m_pSubject;}
+        const Subj* GetSubject() const {return m_pSubject;}
 
     private:
 
         ObjectType m_ValueObservingTheObject{};
-        Subject<SubjectArgs...>* m_pSubject{};
+        Subj* m_pSubject{};
     };
 
     template <typename ResourceType>
-    struct ResourcePtr final : public ObservingObject<const ResourceType*>
+    struct ResourcePtr final : public ObservingObject<false, const ResourceType*>
     {
 
         using ObservingType = const ResourceType*;
 
         ResourcePtr() = default;
         explicit ResourcePtr(const ObjectObserved<ResourceType>& observerdObject):
-            ObservingObject<ObservingType>{observerdObject, &observerdObject.object}
+            ObservingObject<false, ObservingType>{observerdObject, &observerdObject.object}
         {}
 
         ObservingType get() const { return GetValue(); }
@@ -103,8 +110,8 @@ namespace jela
         ObservingType operator->() const;
 
     protected:
-        using ObservingObject<ObservingType>::GetValue;
-        using ObservingObject<ObservingType>::ResetValue;
+        using ObservingObject<false, ObservingType>::GetValue;
+        using ObservingObject<false, ObservingType>::ResetValue;
 
         void Notify() override { ResetValue(); }
 
@@ -112,35 +119,35 @@ namespace jela
 
     //----------------------------------------------------------------------------------------------------------------------
     // ObservingObject
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(const ObservingObject& other):
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(const ObservingObject& other):
         m_ValueObservingTheObject{other.m_ValueObservingTheObject},
         m_pSubject{other.m_pSubject}
     {
         AddToSubject();
     }
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(ObservingObject&& other) noexcept:
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(ObservingObject&& other) noexcept:
         m_ValueObservingTheObject{std::exchange(other.m_ValueObservingTheObject, {})},
         m_pSubject{std::exchange(other.m_pSubject, nullptr)}
     {
         if (m_pSubject) m_pSubject->RemoveObserver(&other);
         AddToSubject();
     }
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>& ObservingObject<ObjectType, SubjectArgs...>::operator=(const ObservingObject& other)
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>& ObservingObject<SINGULAR, ObjT, Args...>::operator=(const ObservingObject& other)
     {
         ObservingObject{ other }.swap(*this);
         return *this;
     }
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>& ObservingObject<ObjectType, SubjectArgs...>::operator=(ObservingObject&& other) noexcept
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>& ObservingObject<SINGULAR, ObjT, Args...>::operator=(ObservingObject&& other) noexcept
     {
         ObservingObject{ std::move(other) }.swap(*this);
         return *this;
     }
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
-    void ObservingObject<ObjectType, SubjectArgs...>::swap(ObservingObject& other) noexcept
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    void ObservingObject<SINGULAR, ObjT, Args...>::swap(ObservingObject& other) noexcept
     {
         other.RemoveFromSubject();
         RemoveFromSubject();
@@ -151,30 +158,30 @@ namespace jela
         other.AddToSubject();
         AddToSubject();
     }
-    template <cEasyConstruct ObjectType, typename ... SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(Subject<SubjectArgs...>* pSubject, const ObjectType& value):
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(Subj* pSubject, const ObjT& value):
         m_ValueObservingTheObject{value},
         m_pSubject{pSubject}
     {
         AddToSubject();
     }
-    template <cEasyConstruct ObjectType, typename ... SubjectArgs>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(Subject<SubjectArgs...>* pSubject, ObjectType&& value):
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(Subj* pSubject, ObjT&& value):
         m_ValueObservingTheObject{std::move(value)},
         m_pSubject{pSubject}
     {
         AddToSubject();
     }
 
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
     template <typename U>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(const ObjectObserved<U>& observedObject, const ObjectType& value):
-        ObservingObject{observedObject.GetSubject(), std::forward<ObjectType>(value)}
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(const ObjectObserved<U>& observedObject, const ObjT& value):
+        ObservingObject{observedObject.GetSubject(), std::forward<ObjT>(value)}
     {}
-    template <cEasyConstruct ObjectType, typename ...SubjectArgs>
+    template <bool SINGULAR, cEasyConstruct ObjT, typename ...Args>
     template <typename U>
-    ObservingObject<ObjectType, SubjectArgs...>::ObservingObject(const ObjectObserved<U>& observedObject, ObjectType&& value):
-        ObservingObject{observedObject.GetSubject(), std::forward<ObjectType>(value)}
+    ObservingObject<SINGULAR, ObjT, Args...>::ObservingObject(const ObjectObserved<U>& observedObject, ObjT&& value):
+        ObservingObject{observedObject.GetSubject(), std::forward<ObjT>(value)}
     {}
 
     //----------------------------------------------------------------------------------------------------------------------

@@ -3,22 +3,21 @@
 
 #include "Misc/Defines.h"
 #include "ObservingObjects.h"
-#include "Observer.h"
 
 namespace jela
 {
 	using SoundID = unsigned int;
-	struct SoundInstanceID final : public ObservingObject<std::optional<uint8_t>, uint8_t>
+	struct SoundInstanceID final : public ObservingObject<false, std::optional<uint8_t>, uint8_t>
 	{
 		std::optional<uint8_t> GetID() const { return GetValue(); }
 
         SoundInstanceID() = default;
-		SoundInstanceID(Subject<uint8_t>* pSubject, std::uint8_t index);
+		SoundInstanceID(Subj* pSubject, std::uint8_t index);
 
 	private:
 
 		void Notify(uint8_t index) override;
-		void OnSubjectDestroy(Subject<uint8_t>* pSubject) override;
+		void OnSubjectDestroy(Subj* pSubject) override;
 	};
 
 	class AudioService

@@ -463,7 +463,8 @@ namespace jela
             const WAVEFORMATEX* m_pFormat{};
             AudioImpl* const m_pAudioSystem{};
 
-            std::unique_ptr<Subject<uint8_t>> m_pOnChannelRelease{ std::make_unique<Subject<uint8_t>>() };
+            using Subj = Subject<SoundInstanceID::ObsType>;
+            std::unique_ptr<Subj> m_pOnChannelRelease{ std::make_unique<Subj>() };
             bool m_Exists{ false };
         };
 

@@ -12,7 +12,7 @@ namespace jela
 	//------------------------------------------------------------------------------------------------------------------------------
 	// SoundInstanceID
 
-	SoundInstanceID::SoundInstanceID(Subject<uint8_t>* pSubject, std::uint8_t index):
+	SoundInstanceID::SoundInstanceID(Subj* pSubject, std::uint8_t index):
 		ObservingObject{pSubject, index}
 	{}
 	void SoundInstanceID::Notify(uint8_t index)
@@ -24,7 +24,7 @@ namespace jela
 			ResetSubject();
 		}
 	}
-	void SoundInstanceID::OnSubjectDestroy(Subject<uint8_t>* pSubject)
+	void SoundInstanceID::OnSubjectDestroy(Subj* pSubject)
 	{
 		if (pSubject == GetSubject()) ResetValue();
 		ObservingObject::OnSubjectDestroy(pSubject);

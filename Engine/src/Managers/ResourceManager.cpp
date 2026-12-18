@@ -527,11 +527,11 @@ namespace jela
         if (pFont == nullptr)
         {
             m_pCurrentFont = m_pDefaultFont.get();
-            OutputDebugString(_T("ERROR! New Font was 'nullptr'. Continuing with default Font!\n"));
+            OutputDebugString(_T("ERROR! New Font was 'nullptr'! Continuing with default Font...\n"));
         }
         else m_pCurrentFont = pFont;
 
-        m_OnFontChange.NotifyObservers(m_pCurrentFont);
+        m_OnFontChange.NotifyObserver(m_pCurrentFont);
     }
 
     void ResourceManager::SetCurrentTextFormat(TextFormat* pTextFormat)
@@ -547,9 +547,9 @@ namespace jela
         }
         else m_pCurrentTextFormat = pTextFormat;
 
-        m_OnFontChange.AddObserver(m_pCurrentTextFormat);
+        m_OnFontChange.SetObserver(m_pCurrentTextFormat);
 
-        m_OnFontChange.NotifyObservers(m_pCurrentFont);
+        m_OnFontChange.NotifyObserver(m_pCurrentFont);
     }
 
     void ResourceManager::SetDefaultFont()

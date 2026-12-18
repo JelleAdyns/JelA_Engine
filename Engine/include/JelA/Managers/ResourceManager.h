@@ -118,7 +118,7 @@ namespace jela
     private:
 
         using ObserverArg = const Font*;
-        using Subject = Subject<ObserverArg>;
+        using Subject = Subject<ObsType>;
         void Notify(ObserverArg pFont) override
         {
             if(pFont) SetFont(pFont);
@@ -126,11 +126,17 @@ namespace jela
         void OnSubjectDestroy(Subject*) override {}
         void OnSubjectCopied(Subject*, Subject*) override {}
         void OnSubjectMoved(Subject*, Subject*) override {}
+        void OnSubjectDestroy(Single*) override{}
+        void OnSubjectCopied(Single*, Single*) override{}
+        void OnSubjectMoved(Single*, Single*) override{}
 
         HResultHandler SetHorizontalAllignment(HorAllignment allignment);
         HResultHandler SetVerticalAllignment(VertAllignment allignment);
         HResultHandler SetFont(const Font* const pFont);
 
+
+
+    private:
         IDWriteTextFormat* m_pTextFormat{ nullptr };
         Subject* m_pSubject{nullptr};
         float m_Size;
@@ -196,7 +202,7 @@ namespace jela
         ResourceMap<Font>               m_MapFonts{};
 
         // CURRENTLY USED FONT
-        Subject<const Font*>            m_OnFontChange{};
+        Subject<Observer<const Font*>, true>  m_OnFontChange{};
 
         const Font*                     m_pCurrentFont{ nullptr };
         TextFormat*                     m_pCurrentTextFormat{ nullptr };
