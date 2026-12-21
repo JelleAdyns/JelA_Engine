@@ -10,6 +10,12 @@
 
 namespace jela
 {
+    Scene::Scene(std::size_t maxGameObjects, std::size_t poolSize, bool allowLargerPoolSize):
+        m_MemoryPool{poolSize, allowLargerPoolSize},
+        m_GameObjectHandler{m_MemoryPool, maxGameObjects}
+    {
+        m_ComponentHandler.SubscribeColliderObserver(&m_PhysicsHandler);
+    }
     Scene::~Scene()
     {
         m_IsBeingDestroyed = true;

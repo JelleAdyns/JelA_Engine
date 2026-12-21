@@ -2,15 +2,15 @@
 
 namespace jela
 {
-    void* FixedSizeAllocator::Acquire(std::size_t n)
+    void* FixedSizeAllocatorBase::Acquire(std::size_t n)
     {
-        if (n != m_BlockSize)
+        if (n != GetBlockSize())
             throw std::length_error("Invalid block size.");
 
         if (!m_FirstFreeObjectIndex.has_value()) return AllocateOverflow(n);
 
         const auto freeIndex = m_FirstFreeObjectIndex.value();
-        assert(freeIndex < static_cast<std::uint32_t>(m_Capacity));
+        assert(freeIndex < static_cast<std::uint32_t>(GetCapacity()));
         assert((!IsInUse(freeIndex) && "Index had a value, but was refering to a block that was already in use."));
 
         void* block = GetAddressFromIndex(freeIndex);
@@ -20,7 +20,7 @@ namespace jela
 
         // Find next free object
         m_FirstFreeObjectIndex.reset();
-        for (std::uint32_t index = freeIndex + 1; index < static_cast<std::uint32_t>(m_Capacity); index++)
+        for (std::uint32_t index = freeIndex + 1; index < static_cast<std::uint32_t>(GetCapacity()); index++)
         {
             if (IsInUse(index)) continue;
 
@@ -30,7 +30,7 @@ namespace jela
 
         return block;
     }
-    void FixedSizeAllocator::Release(void* p) noexcept
+    void FixedSizeAllocatorBase::Release(void* p) noexcept
     {
         if (p == nullptr)
         {
@@ -39,10 +39,10 @@ namespace jela
         }
 
         const ptrdiff_t ptrDifference = static_cast<std::byte*>(p) - m_pBegin;
-        const auto index = static_cast<std::size_t>(ptrDifference) / m_BlockSize;
+        const auto index = static_cast<std::size_t>(ptrDifference) / GetBlockSize();
 
         if (p < m_pBegin ||
-            index >= m_Capacity)
+            index >= GetCapacity())
         {
             if (TryDeallocateOverfow(p))
                 return;
@@ -60,90 +60,65 @@ namespace jela
         }
 
 #ifndef NDEBUG
-        std::memset(p, FREE_DATA_PATTERN, m_BlockSize);
+        std::memset(p, FREE_DATA_PATTERN, GetBlockSize());
 #endif // NDEBUG
 
         SetInUse(uintIndex, false);
         if (uintIndex < m_FirstFreeObjectIndex) m_FirstFreeObjectIndex = uintIndex;
     }
 
-    std::size_t FixedSizeAllocator::DataSize() const
+    std::wstring FixedSizeAllocatorBase::OverflowMessage() const noexcept
     {
-        return m_BlockSize * m_Capacity;
+        return MemoryAllocator::OverflowMessage() + OverflowMessage(GetCapacity(), GetBlockSize(), GetBlockAlignment());
     }
-    std::size_t FixedSizeAllocator::NonDataSize() const
-    {
-        auto boolSize = sizeof(bool) * m_Capacity;
 
-        // -------------------------------------------------------------------------------------------
-        // Add trailing padding
-        if (boolSize % m_BlockAlignment != 0)
-        {
-            const auto boolSizeAligned = (boolSize / m_BlockAlignment + 1) * m_BlockAlignment;
-            assert(boolSizeAligned > boolSize);
-            assert(boolSizeAligned % m_BlockAlignment == 0);
-            boolSize = boolSizeAligned;
-        }
-        // -------------------------------------------------------------------------------------------
-
-        return boolSize;
-    }
-    std::size_t FixedSizeAllocator::CompleteBufferSize() const
+    std::size_t FixedSizeAllocatorBase::AmountOfFreeBlocks() const
     {
-        return DataSize() + NonDataSize();
+        return GetCapacity() - AmountOfUsedBlocks();
     }
-    std::size_t FixedSizeAllocator::GetCapacity() const
-    {
-        return m_Capacity;
-    }
-    std::size_t FixedSizeAllocator::GetBlockSize() const
-    {
-        return m_BlockSize;
-    }
-    std::size_t FixedSizeAllocator::GetBlockAlignment() const
-    {
-        return m_BlockAlignment;
-    }
-    std::size_t FixedSizeAllocator::AmountOfFreeBlocks() const
-    {
-        return m_Capacity - AmountOfUsedBlocks();
-    }
-    std::size_t FixedSizeAllocator::AmountOfUsedBlocks() const
+    std::size_t FixedSizeAllocatorBase::AmountOfUsedBlocks() const
     {
         std::size_t amountOfUsedBlocks = 0;
 
-        for (std::size_t index = 0; index < m_Capacity; index++)
+        for (std::size_t index = 0; index < GetCapacity(); index++)
             if (IsInUse(static_cast<std::uint32_t>(index))) amountOfUsedBlocks++;
 
         return amountOfUsedBlocks;
     }
-    void* FixedSizeAllocator::GetAddressFromIndex(std::size_t index) const
+    void FixedSizeAllocatorBase::DeleteBuffer(std::size_t capacity, std::size_t blockSize, std::size_t alignment) const
     {
-        return m_pBegin + index * m_BlockSize;
+        if (GetOptionalMemoryAllocator().has_value())
+            operator delete(m_pBegin, GetOptionalMemoryAllocator().value());
+        else ::operator delete(m_pBegin, CompleteBufferSize(capacity,blockSize,alignment), std::align_val_t{alignment});
     }
-    bool FixedSizeAllocator::IsInUse(std::uint32_t index) const
+    void* FixedSizeAllocatorBase::GetAddressFromIndex(std::size_t index) const
+    {
+        return m_pBegin + index * GetBlockSize();
+    }
+    bool FixedSizeAllocatorBase::IsInUse(std::uint32_t index) const
     {
         return *(m_pInUse + sizeof(bool) * index);
     }
-    void FixedSizeAllocator::SetInUse(std::uint32_t index, bool value) const
+    void FixedSizeAllocatorBase::SetInUse(std::uint32_t index, bool value) const
     {
         *(m_pInUse + sizeof(bool) * index) = value;
     }
-    tstring FixedSizeAllocator::OverflowMessage(std::size_t blockSize, std::size_t alignment, std::size_t capacity)
+    tstring FixedSizeAllocatorBase::OverflowMessage(std::size_t capacity, std::size_t blockSize, std::size_t alignment)
     {
         return std::format(_T("FixedSizeAllocator with block size {}B, block aligment {}B and capacity {} was full when trying to allocate a object. Continuing with 'std::malloc'.\n"),
-                                blockSize, alignment, capacity);
+                           blockSize, alignment, capacity);
     }
-    std::byte* FixedSizeAllocator::CreateBuffer() const
+    std::byte* FixedSizeAllocatorBase::CreateBuffer(std::size_t capacity, std::size_t blockSize, std::size_t alignment) const
     {
-        if (GetOptionalMemoryAllocator().has_value())
-            return static_cast<std::byte*>(operator new (CompleteBufferSize(), GetOptionalMemoryAllocator().value()));
+        const auto completeSize = CompleteBufferSize(capacity, blockSize, alignment);
 
-        return static_cast<std::byte*>(::operator new (CompleteBufferSize(), std::align_val_t{m_BlockAlignment}));
+        if (GetOptionalMemoryAllocator().has_value())
+            return static_cast<std::byte*>(operator new (completeSize, GetOptionalMemoryAllocator().value()));
+        return static_cast<std::byte*>(::operator new (completeSize, std::align_val_t{alignment}));
     }
-    bool* FixedSizeAllocator::StartBoolBuffer() const
+    bool* FixedSizeAllocatorBase::StartBoolBuffer(std::size_t capacity, std::size_t blockSize, std::size_t alignment) const
     {
-        void* pBoolStart = m_pBegin + m_BlockSize * m_Capacity;
-        return static_cast<bool*>(std::memmove(pBoolStart, pBoolStart, NonDataSize()));
+        void* pBoolStart = m_pBegin + DataSize(capacity, blockSize);
+        return static_cast<bool*>(std::memmove(pBoolStart, pBoolStart, NonDataSize(capacity, alignment)));
     }
 }

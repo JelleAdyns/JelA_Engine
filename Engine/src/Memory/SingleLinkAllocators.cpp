@@ -3,7 +3,7 @@
 
 namespace jela
 {
-    void* SingleLinkAllocator::Acquire(std::size_t n)
+    void* SingleLinkAllocatorBase::Acquire(std::size_t n)
     {
         if (n == 0) throw std::bad_alloc{};
         assert((m_pHead != nullptr));
@@ -22,7 +22,7 @@ namespace jela
 
         if (pNextBlock == nullptr) return AllocateOverflow(n);
 
-        const Block* const pEnd {m_pHead + m_AmountOfBlocks};
+        const Block* const pEnd {m_pHead + GetTotalBlocks()};
 
         Block* const pChosenBlock {pNextBlock}; // defining other name to improve readability
 
@@ -48,7 +48,7 @@ namespace jela
 
         return reinterpret_cast<Header*>(pChosenBlock) + 1; // Jump over the first Header
     }
-    void SingleLinkAllocator::Release(void* p) noexcept
+    void SingleLinkAllocatorBase::Release(void* p) noexcept
     {
         if (p == nullptr)
         {
@@ -59,7 +59,7 @@ namespace jela
         auto* pBlockToRelease = reinterpret_cast<Block*> (static_cast<Header*> (p) - 1);
 
         if (const Block* start = m_pHead + 1;
-            pBlockToRelease < start || pBlockToRelease > m_pHead + m_AmountOfBlocks)
+            pBlockToRelease < start || pBlockToRelease > m_pHead + GetTotalBlocks())
         {
             if (TryDeallocateOverfow(p))
                 return;
@@ -83,23 +83,19 @@ namespace jela
         MergeFreeMemory(pPreviousBlock, pBlockToRelease);
 
     }
-    std::size_t SingleLinkAllocator::RequestedSize() const
+    tstring SingleLinkAllocatorBase::OverflowMessage() const noexcept
     {
-        return m_RequestedBytes;
+        return MemoryAllocator::OverflowMessage() + OverflowMessage(RequestedSize());
     }
-    std::size_t SingleLinkAllocator::GetTotalBlocks() const
+    constexpr std::size_t SingleLinkAllocatorBase::AmountOfDataBlocks() const
     {
-        return m_AmountOfBlocks;
+        return GetTotalBlocks() - 1;
     }
-    std::size_t SingleLinkAllocator::AmountOfDataBlocks() const
+    constexpr std::size_t SingleLinkAllocatorBase::CompleteBufferSize() const
     {
-        return m_AmountOfBlocks - 1;
+        return GetTotalBlocks() * sizeof(Block);
     }
-    std::size_t SingleLinkAllocator::CompleteBufferSize() const
-    {
-        return m_AmountOfBlocks * sizeof(Block);
-    }
-    std::size_t SingleLinkAllocator::AmountOfFreeBlocks() const
+    std::size_t SingleLinkAllocatorBase::AmountOfFreeBlocks() const
     {
         std::size_t total = 0;
         const Block* pCurrentBlock = m_pHead->next;
@@ -112,11 +108,11 @@ namespace jela
 
         return total;
     }
-    std::size_t SingleLinkAllocator::AmountOfOccupiedBlocks() const
+    std::size_t SingleLinkAllocatorBase::AmountOfOccupiedBlocks() const
     {
         return AmountOfDataBlocks() - AmountOfFreeBlocks();
     }
-    void SingleLinkAllocator::MergeFreeMemory(Block* pBlockToMerge, Block* pNextBlock)
+    void SingleLinkAllocatorBase::MergeFreeMemory(Block* pBlockToMerge, Block* pNextBlock)
     {
         // if the block to release is immediately followed by a free block, then ...
         if (pNextBlock != nullptr && pBlockToMerge + pBlockToMerge->blockCount == pNextBlock)
@@ -128,16 +124,16 @@ namespace jela
         // otherwise, point immediately to the next free memory
         else pBlockToMerge->next = pNextBlock;
     }
-    tstring SingleLinkAllocator::OverflowMessage(std::size_t requestedBytes)
+    tstring SingleLinkAllocatorBase::OverflowMessage(std::size_t requestedBytes)
     {
-        return std::format(_T("SingleListAllocator with requested buffer size {}B was full when trying "
+        return std::format(_T("SingleLinkAllocator with requested buffer size {}B was full when trying "
                               "to allocate memory. Continuing with 'std::malloc'.\n"), requestedBytes);
     }
-    SingleLinkAllocator::Block* SingleLinkAllocator::CreateBuffer() const
+    SingleLinkAllocatorBase::Block* SingleLinkAllocatorBase::CreateBuffer(size_t totalBlocks) const
     {
         if (GetOptionalMemoryAllocator().has_value())
             return static_cast<Block*>(operator new (CompleteBufferSize(), GetOptionalMemoryAllocator().value()));
 
-        return new Block[m_AmountOfBlocks]{};
+        return new Block[totalBlocks]{};
     }
 }

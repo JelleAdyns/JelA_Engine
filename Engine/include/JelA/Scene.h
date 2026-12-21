@@ -96,7 +96,6 @@ namespace jela
         };
 
     public:
-
         static constexpr std::size_t DEFAULT_MAX_GAME_OBJECTS = 100;
         static constexpr std::size_t DEFAULT_POOL_SIZE = 50'000'000;
 
@@ -106,14 +105,10 @@ namespace jela
         explicit Scene(std::size_t poolSize, bool allowLargerSize):
             Scene{DEFAULT_MAX_GAME_OBJECTS, poolSize, allowLargerSize}
         {}
-        explicit Scene(std::size_t maxGameObjects, std::size_t poolSize, bool allowLargerPoolSize):
-            m_MemoryPool{poolSize, allowLargerPoolSize},
-            m_GameObjectHandler{m_MemoryPool, maxGameObjects}
-        {}
         Scene():
-            m_MemoryPool{DEFAULT_POOL_SIZE},
-            m_GameObjectHandler{m_MemoryPool, DEFAULT_MAX_GAME_OBJECTS}
+            Scene{DEFAULT_MAX_GAME_OBJECTS, DEFAULT_POOL_SIZE, true}
         {}
+        explicit Scene(std::size_t maxGameObjects, std::size_t poolSize, bool allowLargerPoolSize);
 
 
         virtual ~Scene();

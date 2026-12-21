@@ -34,7 +34,7 @@ namespace jela
 
 
     template <typename AllocT, TestableSizes SizeVal, bool AllowLargerBufferVal>
-       requires std::is_base_of_v<SingleLinkAllocator, AllocT>
+       requires std::is_base_of_v<SingleLinkAllocatorBase, AllocT>
     class AllocType
     {
     public:
@@ -75,7 +75,7 @@ namespace jela
         {
             if (pAlloc) EXPECT_EQ(pAlloc->AmountOfFreeBlocks(), pAlloc->AmountOfDataBlocks());
         }
-        std::unique_ptr<SingleLinkAllocator> pAlloc{nullptr};
+        std::unique_ptr<SingleLinkAllocatorBase> pAlloc{nullptr};
     };
 
 

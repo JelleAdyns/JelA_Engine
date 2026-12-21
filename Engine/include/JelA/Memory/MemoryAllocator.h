@@ -11,15 +11,8 @@ namespace jela
     {
     public:
         MemoryAllocator() = default;
-        explicit MemoryAllocator(const tstring& customOverflowMessage):
-            MemoryAllocator{customOverflowMessage, std::nullopt}
-        {}
         explicit MemoryAllocator(std::optional<std::reference_wrapper<MemoryAllocator>> alloc):
             m_OptionalAllocator{alloc}
-        {}
-        explicit MemoryAllocator(const tstring& customOverflowMessage, std::optional<std::reference_wrapper<MemoryAllocator>> alloc):
-            m_OptionalAllocator{alloc},
-            m_OverflowMessage{customOverflowMessage}
         {}
         virtual ~MemoryAllocator() = default;
 
@@ -30,6 +23,7 @@ namespace jela
 
         virtual void* Acquire(std::size_t n) = 0;
         virtual void Release(void* p) noexcept = 0;
+        virtual tstring OverflowMessage() const noexcept{ return DEFAULT_OVERFLOW_MESSAGE; };
         bool IsOverflown() const
         {
             return m_OverflowKey && OVERFLOWED_ALLOCATIONS.contains(m_OverflowKey);
@@ -42,7 +36,7 @@ namespace jela
     protected:
         void* AllocateOverflow(std::size_t n)
         {
-            OutputDebugString(m_OverflowMessage.c_str());
+            OutputDebugString(OverflowMessage().c_str());
 
             if (m_OverflowKey == nullptr)
                 m_OverflowKey = this;
@@ -75,11 +69,12 @@ namespace jela
             return m_OptionalAllocator;
         }
 
+
     private:
-        static inline std::unordered_map<void*, std::vector<void*>> OVERFLOWED_ALLOCATIONS{};
-        void* m_OverflowKey{nullptr};
+        static inline tstring DEFAULT_OVERFLOW_MESSAGE{_T("Memory was full. Allocating via std::malloc...\n")};
+        static inline std::unordered_map<MemoryAllocator*, std::vector<void*>> OVERFLOWED_ALLOCATIONS{};
+        MemoryAllocator* m_OverflowKey{nullptr};
         const std::optional<std::reference_wrapper<MemoryAllocator>> m_OptionalAllocator{std::nullopt};
-        tstring m_OverflowMessage{ _T("Memory was full. Allocating via std::malloc...\n")};
     };
 }
 

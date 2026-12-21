@@ -174,7 +174,7 @@ namespace jela
                 it != m_pParent->m_pChildren.cend())
                 (*it) = this;
 
-            OutputDebugString(_T("GamObject object had a parent, but wasn't found amongst its children!"));
+            OutputDebugString(_T("GameObject object had a parent, but wasn't found amongst its children!"));
         }
         std::ranges::for_each(m_Components | std::views::values, [pOwner = this](Component* component)
         {

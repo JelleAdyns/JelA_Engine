@@ -2,6 +2,7 @@
 #define COMPONENT_H
 #include <cassert>
 #include <optional>
+
 #include "JelA/Misc/Defines.h"
 #include "JelA/Memory/FixedSizeAllocators.h"
 
@@ -34,44 +35,41 @@ namespace jela
     class Component
     {
     public:
-        static constexpr std::size_t DEFAULT_MAX_AMOUNT { 20 };
+        static constexpr std::size_t DEFAULT_MAX_AMOUNT { 50 };
 
         template <cDerivedComponent T>
         static constexpr std::size_t GetMaxAmount()
         {
-            if  constexpr (cComponentWithMaxAmount<T>)
+            std::optional<std::size_t> value{};
+            if constexpr (cComponentWithMaxAmount<T>)
             {
-                auto& max = T::MAX_AMOUNT;
                 using MaxType = decltype(T::MAX_AMOUNT);
                 constexpr bool IsConstant = std::is_same_v<MaxType, const std::size_t>;
                 constexpr bool IsOptional = std::is_same_v<MaxType, std::optional<std::size_t>>;
 
-                static_assert(IsConstant || IsOptional);
+                static_assert(IsConstant || IsOptional, "MAX_AMOUNT should be a constant or optional size_t!");
 
-                if constexpr (IsConstant) return max;   // Component specific Compile-time constant
+                if constexpr (IsConstant) value = T::MAX_AMOUNT;   // Component specific Compile-time constant
 
                 else if constexpr (IsOptional)
                 {
-                    if (max.has_value())
+                    if (auto& max = T::MAX_AMOUNT; max.has_value())
                     {
-                        if (max.value() > 0)
-                            return max.value();         // Component specific custom value
-
-                        OutputDebugString(std::format(_T("Optional MAX_AMOUNT had a value of 0. Resetting std::optional MAX_AMOUNT and continuing with {}...\n"),
-                            (BASE_MAX_AMOUNT.has_value() ? _T("BASE_MAX_AMOUNT") : _T("DEFAULT_MAX_AMOUNT"))).c_str());
-                        max.reset();
+                        if (max.value() > 0) value = max.value();  // Component specific custom value
+                        else
+                        {
+                            OutputDebugString(std::format(_T("Optional MAX_AMOUNT had a value of 0. Resetting std::optional MAX_AMOUNT and continuing with {}...\n"),
+                                (BASE_MAX_AMOUNT.has_value() ? _T("BASE_MAX_AMOUNT") : _T("DEFAULT_MAX_AMOUNT"))).c_str());
+                            max.reset();
+                        }
                     }
                 }
             }
-            else if consteval
-            {
-                return DEFAULT_MAX_AMOUNT;              // Base Component default Compile-time constant
-            }
+            else if consteval { value = DEFAULT_MAX_AMOUNT; }   // Base Component default Compile-time constant
 
-            if (BASE_MAX_AMOUNT.has_value())
-                return BASE_MAX_AMOUNT.value();         // Base Component custom default value
+            if (!value.has_value()) value = GetBaseMaxAmount(); // Base Component custom default value
 
-            return DEFAULT_MAX_AMOUNT;
+            return value.value();
         }
 
         /* Pass '0' te reset to Default value.*/
@@ -121,6 +119,11 @@ namespace jela
         Component() = default;
 
     private:
+
+        static constexpr std::size_t GetBaseMaxAmount()
+        {
+            return BASE_MAX_AMOUNT.has_value() ? BASE_MAX_AMOUNT.value() : DEFAULT_MAX_AMOUNT;
+        }
         static inline std::optional<std::size_t> BASE_MAX_AMOUNT {};
 
         GameObject* m_pOwner{};
@@ -133,18 +136,17 @@ namespace jela
     public:
         template <cDerivedComponent T>
         explicit ComponentAllocator(std::type_identity<T> t, MemoryAllocator& alloc):
-            FixedSizeAllocator{t, Component::GetMaxAmount<T>(), OverflowMessage(), alloc}
+            FixedSizeAllocator{t, Component::GetMaxAmount<T>(), alloc}
         {}
 
         template <cDerivedComponent T>
         explicit ComponentAllocator(std::type_identity<T> t):
-            FixedSizeAllocator{t, Component::GetMaxAmount<T>(), OverflowMessage()}
+            FixedSizeAllocator{t, Component::GetMaxAmount<T>()}
         {}
-    private:
 
-        static constexpr tstring OverflowMessage()
+        tstring OverflowMessage() const noexcept override
         {
-            return _T("TIP: Define a 'static constexpr std::size_t MAX_AMOUNT' field in your component class"
+            return FixedSizeAllocator::OverflowMessage() + _T("TIP: Define a 'static constexpr std::size_t MAX_AMOUNT' field in your component class"
                                   " to customize the max amount of that component.\n");
         }
     };

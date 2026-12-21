@@ -17,13 +17,13 @@ namespace jela
         Large = 500'000
     };
 
-    class DerivedCompA : Component
+    class DerivedCompA : public Component
     {
     public:
 
         DerivedCompA() { std::cout << "DerivedComp::DerivedCompA()" << std::endl; y = MAX_AMOUNT; }
         ~DerivedCompA() override { std::cout << "DerivedComp::~DerivedCompA()" << std::endl; }
-        static constexpr std::size_t MAX_AMOUNT{ static_cast<std::size_t>(TestableSizes::Default) };
+        static constexpr std::size_t MAX_AMOUNT{ std::to_underlying(TestableSizes::Default) };
 
         double x{};
         int y{};
@@ -31,41 +31,39 @@ namespace jela
         Component* p{};
     };
 
-    class SmallAmountA : DerivedCompA
+    class SmallAmountA : public DerivedCompA
     {
-    public: static constexpr std::size_t MAX_AMOUNT{static_cast<std::size_t>(TestableSizes::Small)};
+    public: static constexpr std::size_t MAX_AMOUNT{std::to_underlying(TestableSizes::Small)};
     };
 
-    class LargeAmountA : DerivedCompA
+    class LargeAmountA : public DerivedCompA
     {
-    public: static constexpr std::size_t MAX_AMOUNT{ static_cast<std::size_t>(TestableSizes::Large) };
+    public: static constexpr std::size_t MAX_AMOUNT{ std::to_underlying(TestableSizes::Large) };
     };
 
 
-    class DerivedCompB : Component
+    class DerivedCompB : public Component
     {
     public:
         DerivedCompB() { std::cout << "DerivedComp::DerivedCompB()" << std::endl; }
         ~DerivedCompB() override { std::cout << "DerivedComp::~DerivedCompB()" << std::endl; }
-        static constexpr std::size_t MAX_AMOUNT{ static_cast<std::size_t>(TestableSizes::Default) };
+        static constexpr std::size_t MAX_AMOUNT{ std::to_underlying(TestableSizes::Default) };
     };
 
-    class SmallAmountB : DerivedCompB
+    class SmallAmountB : public DerivedCompB
     {
-    public: static constexpr std::size_t MAX_AMOUNT{ static_cast<std::size_t>(TestableSizes::Small) };
+    public: static constexpr std::size_t MAX_AMOUNT{ std::to_underlying(TestableSizes::Small) };
     };
 
-    class LargeAmountB : DerivedCompB
+    class LargeAmountB : public DerivedCompB
     {
-    public: static constexpr std::size_t MAX_AMOUNT{ static_cast<std::size_t>(TestableSizes::Large) };
+    public: static constexpr std::size_t MAX_AMOUNT{ std::to_underlying(TestableSizes::Large) };
     };
-
 
     using DefaultTypeAllocator = TypeAllocator<DerivedCompA, BUFFER_SIZE>;
 
-
     template <typename AllocT, TestableSizes SizeVal, bool SmallestBlockSizeVal>
-        requires std::is_base_of_v<FixedSizeAllocator, AllocT>
+        requires std::is_base_of_v<FixedSizeAllocatorBase, AllocT>
     class AllocType
     {
     public:
@@ -78,8 +76,8 @@ namespace jela
     class TestFixedSizeAllocators : public testing::Test
     {
     public:
-        using Alloc = typename T::Alloc;
-        static_assert(std::is_base_of_v<FixedSizeAllocator, Alloc>);
+        using Alloc = T::Alloc;
+        static_assert(std::is_base_of_v<FixedSizeAllocatorBase, Alloc>);
 
         static constexpr auto Size = T::Size;
         static constexpr bool SmallestBlockSize = T::SmallestBlockSize;
@@ -109,7 +107,7 @@ namespace jela
             else return std::type_identity<DerivedCompA>{};
         }
     protected:
-        using StoredType = typename decltype(TypeUsed())::type;
+        using StoredType = decltype(TypeUsed())::type;
         void SetUp() override
         {
             if constexpr (std::is_same_v<Alloc, FixedSizeAllocator>)
@@ -130,7 +128,7 @@ namespace jela
             EXPECT_EQ(pAlloc->AmountOfFreeBlocks(), pAlloc->GetCapacity());
         }
 
-        std::unique_ptr<FixedSizeAllocator> pAlloc{nullptr};
+        std::unique_ptr<FixedSizeAllocatorBase> pAlloc{nullptr};
         std::size_t blockSize{};
     };
 
@@ -162,7 +160,7 @@ namespace jela
         template <typename T>
         static std::string GetName(int)
         {
-            using Alloc = typename T::Alloc;
+            using Alloc = T::Alloc;
             constexpr auto Size = T::Size;
             constexpr bool SmallestBlockSize = T::SmallestBlockSize;
             std::string name{};
@@ -395,7 +393,7 @@ namespace jela
         EXPECT_NO_THROW(pObject = new (alloc) StoredType{});
         EXPECT_NE(pObject, nullptr);
 
-        if constexpr (std::is_same_v<StoredType, DerivedCompA>)
+        if constexpr (std::is_same_v<StoredType, DerivedCompA> && requires{StoredType::MAX_AMOUNT;})
         {
             EXPECT_EQ(pObject->y, StoredType::MAX_AMOUNT);
             if (pObject) EXPECT_NO_THROW(pObject->x = 1234);
