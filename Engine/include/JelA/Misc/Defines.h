@@ -13,6 +13,7 @@
 #ifdef _UNICODE
     #define tchar			wchar_t
 	#define tstring			std::wstring
+	#define tstring_view	std::wstring_view
 	#define tcin			std::wcin
 	#define tcout			std::wcout
 	#define tstringstream	std::wstringstream
@@ -30,6 +31,7 @@
 #else
 	#define tchar			char
 	#define tstring			std::string
+	#define tstring_view	std::string_view
 	#define tcin			std::cin
 	#define tcout			std::cout
 	#define tstringstream	std::stringstream
