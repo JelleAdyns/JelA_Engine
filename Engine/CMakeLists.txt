@@ -83,6 +83,12 @@ set(LIB_SOURCES
         include/JelA/Components/Collision/RectangleCollider.h
         src/Components/Collision/Collider.cpp
         src/Components/Collision/CircleCollider.cpp
+        src/SceneHandlers/GameObjectHandler.cpp
+        src/SceneHandlers/GameObjectHandler.h
+        src/SceneHandlers/ComponentHandler.cpp
+        src/SceneHandlers/ComponentHandler.h
+        src/SceneHandlers/PhysicsHandler.cpp
+        src/SceneHandlers/PhysicsHandler.h
 )
 
 set(LIB_HEADERS ${LIB_SOURCES})

@@ -1,100 +1,19 @@
 #ifndef SCENE_H
 #define SCENE_H
-#include <typeindex>
 
+#include "../../src/SceneHandlers/PhysicsHandler.h"
+#include "../../src/SceneHandlers/GameObjectHandler.h"
+#include "../../src/SceneHandlers/ComponentHandler.h"
 #include "Memory/SingleLinkAllocators.h"
 #include "Components/Component.h"
+
 
 namespace jela
 {
     class Collider;
-    class GameObject;
 
     class Scene
     {
-    private:
-        class GameObjectHandler final
-        {
-        public:
-            explicit GameObjectHandler(SingleLinkAllocator& alloc, std::size_t maxObjects);
-            ~GameObjectHandler() { Clear(); }
-            GameObjectHandler(const GameObjectHandler& other) = delete;
-            GameObjectHandler(GameObjectHandler&& other) noexcept = default;
-            GameObjectHandler& operator=(const GameObjectHandler& other) = delete;
-            GameObjectHandler& operator=(GameObjectHandler&& other) noexcept = delete;
-
-            std::size_t GetCapacity() const {return m_GameObjectAlloc.GetCapacity();}
-            GameObject& ConsumeGameObject(GameObject&& gameObject);
-            void RemoveDead();
-            void Clear();
-
-            const std::vector<GameObject*>& GameObjects() const {return m_pGameObjects;}
-        private:
-
-            void DestroyGameObject(GameObject* pGameObject);
-
-            FixedSizeAllocator m_GameObjectAlloc;
-            std::vector<GameObject*> m_pGameObjects{};
-        };
-
-        class ComponentHandler final
-        {
-        private:
-            class AnyComponent final
-            {
-            public:
-
-                template <cDerivedComponent T, typename ...Args>
-                static AnyComponent make_component(ComponentAllocator& alloc, Args&& ... args);
-
-                template <cDerivedComponent T> T* Get() const;
-                Component* GetBasePointer() const;
-
-                ~AnyComponent();
-
-                AnyComponent(const AnyComponent&) = delete;
-                AnyComponent& operator=(const AnyComponent&) = delete;
-                AnyComponent(AnyComponent&& other) noexcept;
-                AnyComponent& operator=(AnyComponent&& other) noexcept;
-
-                void swap(AnyComponent& other) noexcept;
-                friend void swap(AnyComponent& a, AnyComponent& b) noexcept { a.swap(b); }
-
-                void DestroyObject();
-            private:
-                template <cDerivedComponent T> AnyComponent(T* component, ComponentAllocator& alloc);
-
-                Component* m_pComponent;
-                std::reference_wrapper<ComponentAllocator> m_Alloc;
-            };
-        public:
-            explicit ComponentHandler(SingleLinkAllocator& alloc);
-            ~ComponentHandler() { Clear(); }
-            ComponentHandler(const ComponentHandler& other) = delete;
-            ComponentHandler(ComponentHandler&& other) noexcept = delete;
-            ComponentHandler& operator=(const ComponentHandler& other) = delete;
-            ComponentHandler& operator=(ComponentHandler&& other) noexcept = delete;
-
-            template <cDerivedComponent T, typename ...Args> T* AddComponent(Args&& ...args);
-            void RemoveComponent(const Component* pCompToRemove);
-            template <template<typename> typename Container>
-            void RemoveComponents(const Container<Component*>& pCompsToRemove);
-            template <cDerivedComponent T> T* GetComponent(std::size_t vecIndex);
-
-            void InitComponents() const;
-            void StartComponents() const;
-            void HandleCollision() const;
-
-            void Clear();
-
-        private:
-            bool TryRemoveCollider(const void* pComponentAddress);
-            SingleLinkAllocator& m_rAlloc;
-            std::vector<AnyComponent> m_Components{};
-            std::vector<Collider*> m_pColliderComps{};
-            std::unordered_map<std::type_index, ComponentAllocator> m_Allocs{};
-        };
-
     public:
         static constexpr std::size_t DEFAULT_MAX_GAME_OBJECTS = 100;
         static constexpr std::size_t DEFAULT_POOL_SIZE = 50'000'000;
@@ -166,94 +85,8 @@ namespace jela
 
         GameObjectHandler m_GameObjectHandler;
         ComponentHandler m_ComponentHandler{m_MemoryPool};
+        PhysicsHandler m_PhysicsHandler{};
     };
-
-
-    // ---------------------------------------------------------------------------------------------------------------
-    // TEMPLATED DEFINITONS
-
-    // AnyComponent
-    template <cDerivedComponent T, typename ... Args>
-    Scene::ComponentHandler::AnyComponent Scene::ComponentHandler::AnyComponent::make_component(ComponentAllocator& alloc, Args&& ... args)
-    {
-        return AnyComponent{new (alloc) T{std::forward<Args>(args)...}, alloc};
-    }
-    template <cDerivedComponent T>
-    T* Scene::ComponentHandler::AnyComponent::Get() const
-    {
-        assert((m_pComponent && "Trying to get a destroyed component"));
-
-        if (auto p = dynamic_cast<T*>(m_pComponent); p != nullptr)
-            return p;
-
-        throw std::bad_typeid();
-    }
-    template <cDerivedComponent T>
-    Scene::ComponentHandler::AnyComponent::AnyComponent(T* component, ComponentAllocator& alloc):
-            m_pComponent{component},
-            m_Alloc{alloc}
-    {}
-
-    // ComponentHandler
-    template <cDerivedComponent T, typename ... Args>
-    T* Scene::ComponentHandler::AddComponent(Args&& ... args)
-    {
-        const auto& typeID = typeid(T);
-        if (!m_Allocs.contains(typeID))
-        {
-            auto [it, succeeded] = m_Allocs.try_emplace(typeID, std::type_identity<T>{}, m_rAlloc);
-            if (!succeeded) throw std::runtime_error{std::format("Couldn't add typeID '{}'.", typeID.name())};
-        }
-
-        m_Components.emplace_back(AnyComponent::make_component<T>(m_Allocs.at(typeID),std::forward<Args>(args)...));
-        auto typeComp = m_Components.back().Get<T>();
-        auto compIndex = m_Components.size() - 1;
-        typeComp->SetBufferIndex(BufferOwnerKey{}, compIndex);
-
-        if constexpr (std::derived_from<T, Collider>)
-            m_pColliderComps.emplace_back(typeComp);
-
-        return typeComp;
-    }
-    template <template <typename> class Container>
-    void Scene::ComponentHandler::RemoveComponents(const Container<Component*>& pCompsToRemove)
-    {
-        if (pCompsToRemove.empty()) return;
-
-        // Destroy Component Objects
-        for (Component* pCompToRemove : pCompsToRemove)
-            m_Components.at(pCompToRemove->GetBufferIndex()).DestroyObject();
-
-        // Erase AnyComponent-objects holding the destroyed components
-        std::size_t firstRemovedIndex{std::numeric_limits<std::size_t>::max()};
-        std::erase_if(m_Components, [this, &firstRemovedIndex, i = 0](const AnyComponent& anyComp) mutable
-        {
-            const auto basePointer = anyComp.GetBasePointer();
-            const bool remove = basePointer == nullptr;
-
-            if (remove)
-            {
-                TryRemoveCollider(basePointer);
-                if (i < firstRemovedIndex) firstRemovedIndex = i;
-            }
-
-            ++i;
-            return remove;
-        });
-
-        // Update indices of the remaining components (starting from the first removed one)
-        std::ranges::for_each(m_Components | std::views::drop(firstRemovedIndex),
-            [i = firstRemovedIndex](const AnyComponent& anyComp) mutable
-            {
-                anyComp.GetBasePointer()->SetBufferIndex(BufferOwnerKey{}, i);
-                ++i;
-            });
-    }
-    template <cDerivedComponent T>
-    T* Scene::ComponentHandler::GetComponent(std::size_t vecIndex)
-    {
-        return m_Components.at(vecIndex).Get<T>();
-    }
 
     //GameObjectDoor
     template <cDerivedComponent T, typename ... Args>
@@ -266,6 +99,7 @@ namespace jela
     {
         pScene->RemoveComponents<Container>(pCompsToRemove);
     }
+
 
     //Scene
     template <cDerivedComponent T, typename ... Args>

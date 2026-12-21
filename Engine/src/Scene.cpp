@@ -5,8 +5,6 @@
 #include "JelA/Engine.h"
 #include "JelA/GameObject.h"
 #include "JelA/Components/Transform.h"
-#include "JelA/Utils.h"
-#include "JelA/Components/Collision/Collider.h"
 
 namespace jela
 {
@@ -14,13 +12,14 @@ namespace jela
         m_MemoryPool{poolSize, allowLargerPoolSize},
         m_GameObjectHandler{m_MemoryPool, maxGameObjects}
     {
-        m_ComponentHandler.SubscribeColliderObserver(&m_PhysicsHandler);
     }
     Scene::~Scene()
     {
         m_IsBeingDestroyed = true;
-        m_GameObjectHandler.Clear();
+
+        m_PhysicsHandler.Clear();
         m_ComponentHandler.Clear();
+        m_GameObjectHandler.Clear();
     }
     void Scene::Init() const
     {
@@ -59,7 +58,7 @@ namespace jela
             GameObject* obj : objs)
             obj->FixedUpdate();
 
-        m_ComponentHandler.HandleCollision();
+        m_PhysicsHandler.HandleCollision();
     }
     void Scene::Update()
     {
@@ -72,6 +71,10 @@ namespace jela
     GameObject& Scene::AddGameObject()
     {
         return GameObject::Create(*this);
+    }
+    void Scene::RemoveComponent(const Component* pCompToRemove)
+    {
+        m_ComponentHandler.RemoveComponent(pCompToRemove);
     }
     GameObject& Scene::ConsumeGameObject(GameObject&& gameObject)
     {
