@@ -65,6 +65,14 @@ namespace jela
             static GameObject& ConsumeGameObject(Scene* pScene, GameObject&& gameObject);
         };
 
+        class ColliderDoor
+        {
+            friend class Collider;
+
+            static void RegisterCollider(Scene* pScene, Collider* pCollider);
+            static void UnregisterCollider(Scene* pScene, Collider* pCollider);
+        };
+
     protected:
 
         GameObject& AddGameObject();
@@ -78,6 +86,9 @@ namespace jela
         void RemoveComponents(const Container<Component*>& pCompsToRemove);
 
         GameObject& ConsumeGameObject(GameObject&& gameObject);
+
+        void RegisterCollider(Collider* pCollider);
+        void UnregisterCollider(Collider* pCollider);
 
         bool m_DrawGizmos{true};
         bool m_IsBeingDestroyed{false};

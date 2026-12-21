@@ -81,11 +81,16 @@ namespace jela
         if (gameObject.IsPartOfScene()) throw std::runtime_error("Cannot consume game object, bacause its already part of a scene!");
         return std::forward<GameObject&>(m_GameObjectHandler.ConsumeGameObject(std::move(gameObject)));
     }
-    void Scene::RemoveComponent(const Component* pCompToRemove)
+    void Scene::RegisterCollider(Collider* pCollider)
     {
-        m_ComponentHandler.RemoveComponent(pCompToRemove);
+        if (m_IsBeingDestroyed) return;
+        m_PhysicsHandler.RegisterCollider(pCollider);
     }
-
+    void Scene::UnregisterCollider(Collider* pCollider)
+    {
+        if (m_IsBeingDestroyed) return;
+        m_PhysicsHandler.UnregisterCollider(pCollider);
+    }
     void Scene::GameObjectDoor::RemoveComponent(Scene* pScene, const Component* pCompToRemove)
     {
         return pScene->RemoveComponent(pCompToRemove);
@@ -94,113 +99,12 @@ namespace jela
     {
         return pScene->ConsumeGameObject(std::forward<GameObject&&>(gameObject));
     }
-
-    Component* Scene::ComponentHandler::AnyComponent::GetBasePointer() const
+    void Scene::ColliderDoor::RegisterCollider(Scene* pScene, Collider* pCollider)
     {
-        return m_pComponent;
+        pScene->RegisterCollider(pCollider);
     }
-    Scene::ComponentHandler::AnyComponent::~AnyComponent()
+    void Scene::ColliderDoor::UnregisterCollider(Scene* pScene, Collider* pCollider)
     {
-        DestroyObject();
-    }
-    Scene::ComponentHandler::AnyComponent::AnyComponent(AnyComponent&& other) noexcept:
-        m_pComponent{std::exchange(other.m_pComponent, nullptr)},
-        m_Alloc{other.m_Alloc}
-    {}
-    Scene::ComponentHandler::AnyComponent& Scene::ComponentHandler::AnyComponent::operator=(AnyComponent&& other) noexcept
-    {
-        AnyComponent{std::move(other)}.swap(*this);
-        return *this;
-    }
-    void Scene::ComponentHandler::AnyComponent::swap(AnyComponent& other) noexcept
-    {
-        std::swap(m_pComponent, other.m_pComponent);
-        std::swap(m_Alloc, other.m_Alloc);
-    }
-    void Scene::ComponentHandler::AnyComponent::DestroyObject()
-    {
-        if (m_pComponent)
-        {
-            std::destroy_at(m_pComponent);
-            operator delete(m_pComponent, m_Alloc);
-            m_pComponent = nullptr;
-        }
-    }
-    Scene::ComponentHandler::ComponentHandler(SingleLinkAllocator& alloc):
-        m_rAlloc{alloc}
-    {}
-    void Scene::ComponentHandler::RemoveComponent(const Component* pCompToRemove)
-    {
-        auto index = pCompToRemove->GetBufferIndex();
-        utils::SwapEraseOnVector(m_Components, index);
-        TryRemoveCollider(pCompToRemove);
-
-        if (m_Components.empty()) return;
-        if (index == m_Components.size()) --index;
-        m_Components.at(index).GetBasePointer()->SetBufferIndex(BufferOwnerKey{}, index);
-    }
-    void Scene::ComponentHandler::InitComponents() const
-    {
-        std::ranges::for_each(m_Components,
-            [](const AnyComponent& pComp)
-            {
-                pComp.GetBasePointer()->Init();
-            });
-    }
-    void Scene::ComponentHandler::StartComponents() const
-    {
-        std::ranges::for_each(m_Components,
-             [](const AnyComponent& pComp)
-             {
-                 pComp.GetBasePointer()->Start();
-             });
-    }
-    void Scene::ComponentHandler::HandleCollision() const
-    {
-        auto size = m_pColliderComps.size();
-        for (decltype(size) indexA = 0; indexA < size; ++indexA)
-        {
-            const auto pColliderA = m_pColliderComps[indexA];
-            const bool AIsTrigger = pColliderA->IsTrigger();
-
-            for (decltype(size) indexB = indexA + 1; indexB < size; ++indexB)
-            {
-                const auto pColliderB = m_pColliderComps[indexB];
-                if (pColliderA == pColliderB) continue;
-
-                const bool BIsTrigger = pColliderB->IsTrigger();
-
-                if (AIsTrigger && BIsTrigger) continue;
-
-                const bool collided = pColliderA->CheckCollision(pColliderB->GetSpecificCollider());
-
-                pColliderA->HandleCollisionResult(collided);
-                pColliderB->HandleCollisionResult(collided);
-
-                if (collided && !AIsTrigger && !BIsTrigger)
-                {
-                    pColliderA->ResolveCollision(pColliderB->GetSpecificCollider());
-                }
-
-            }
-        }
-    }
-    void Scene::ComponentHandler::Clear()
-    {
-        // First destroy the components, then the allocators.
-        m_Components.clear();
-        m_Allocs.clear();
-    }
-    
-    bool Scene::ComponentHandler::TryRemoveCollider(const void* pComponentAddress)
-    {
-        if (const auto it = std::ranges::find(m_pColliderComps, pComponentAddress);
-            it != m_pColliderComps.cend())
-        {
-            m_pColliderComps.erase(it);
-            return true;
-        }
-
-        return false;
+        pScene->UnregisterCollider(pCollider);
     }
 }

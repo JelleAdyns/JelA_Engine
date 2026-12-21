@@ -5,6 +5,21 @@
 
 namespace jela
 {
+    class Collider;
+
+    template <typename...> struct Pack {};
+
+    template <template <typename...> typename T, typename Pack>
+    struct Rebind;
+    template <template <typename...> typename T, typename... Types>
+    struct Rebind<T, Pack<Types...>>
+    {
+        using type = T<Types...>;
+    };
+
+    template <template <typename...> typename T, typename Pack>
+    using RebindPack_t = Rebind<T, Pack>::type;
+
     template <typename T, typename... Types>
         concept cAnyOf = std::disjunction_v<std::is_same<T, Types>...>;
 

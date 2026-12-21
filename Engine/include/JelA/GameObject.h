@@ -133,7 +133,7 @@ namespace jela
         bool IsChild(const GameObject* pGameObject) const;
 
         bool IsPartOfScene() const { return m_IsPartOfScene; }
-        const Scene* OwnerScene() const { return m_pScene; }
+        Scene* OwnerScene() const { return m_pScene; }
     private:
         explicit GameObject(Scene& scene);
         template <cDerivedComponent T>

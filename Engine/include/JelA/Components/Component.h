@@ -23,7 +23,7 @@ namespace jela
 
     class BufferOwnerKey final
     {
-        friend class Scene;
+        friend class ComponentHandler;
         BufferOwnerKey() = default;
     };
     class ComponentOwnerKey final

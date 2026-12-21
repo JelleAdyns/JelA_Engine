@@ -8,17 +8,16 @@ namespace jela
     template <typename...>
     class Observer;
 
-    template <typename>
-    class IsObserver : public std::false_type {};
-    template <typename... Args>
-    class IsObserver<Observer<Args...>> : public std::true_type {};
-    template <>
-    class IsObserver<Observer<>> : public std::true_type {};
+    template <typename>         class IsObserver : public std::false_type {};
+    template <typename... Args> class IsObserver<Observer<Args...>> : public std::true_type {};
+    template <>                 class IsObserver<Observer<>> : public std::true_type {};
+
     template <typename T>
     concept cObserverSpecialization = IsObserver<std::remove_cvref_t<T>>::value;
 
     template <cObserverSpecialization ObserverType, bool SINGULAR_OBSERVER = false>
     class Subject;
+
     template <typename... Args>
     class Subject<Observer<Args...>, false> final
     {

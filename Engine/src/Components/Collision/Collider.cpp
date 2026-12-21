@@ -8,6 +8,14 @@ namespace jela
         m_pCollider{std::forward<ColliderVariant&&>(pCollider)}
     {
     }
+    Collider::~Collider()
+    {
+        Scene::ColliderDoor::UnregisterCollider(GetOwner()->OwnerScene(),this);
+    }
+    void Collider::Init()
+    {
+        Scene::ColliderDoor::RegisterCollider(GetOwner()->OwnerScene(),this);
+    }
     void Collider::OnTriggerStart()
     {
         m_IsColliding = true;

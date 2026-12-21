@@ -13,32 +13,20 @@ namespace jela
     class Collider;
 
     template <typename... Types>
-    concept cDerivedComponentPointer = std::conjunction_v<
-        std::is_pointer<Types>...
-        //,std::is_base_of<Collider, std::decay_t<Types>>...
-    >;
+        concept cDerivedComponentPointer = std::conjunction_v<
+            std::is_pointer<Types>...
+            ,std::is_base_of<Collider, std::remove_pointer_t<Types>>...
+            >;
 
     template <typename Func, typename... Types>
     concept cColliderFunction = std::disjunction_v<std::is_invocable<Func,Types>...>;
 
     class Collider : public Component
     {
-        template <typename...>          struct List {};
-        template <typename... Types>    using PointerList = List<std::remove_pointer_t<Types>*...>;
+        template <typename... Types> using PointerPack = Pack<std::remove_pointer_t<Types>*...>;
 
-        template <template <typename...> typename T, typename List>
-        struct Rebind;
-        template <template <typename...> typename T, typename... Types>
-        struct Rebind<T, List<Types...>>
-        {
-            using type = T<Types...>;
-        };
-
-        template <template <typename...> typename T, typename List>
-        using RebindList_t = Rebind<T, List>::type;
-
-        using ColliderPtrTypes = PointerList< RectangleCollider, PolygonCollider,CircleCollider>;
-        using ColliderVariant = RebindList_t<std::variant, ColliderPtrTypes>;
+        using ColliderPtrTypes = PointerPack< RectangleCollider, PolygonCollider,CircleCollider>;
+        using ColliderVariant = RebindPack_t<std::variant, ColliderPtrTypes>;
 
     public:
 
@@ -51,6 +39,8 @@ namespace jela
             const ColliderVariant pCollider;
         };
 
+        ~Collider() override;
+        void Init() override;
         void OnTriggerStart() override;
         void OnTrigger() override;
         void OnTriggerEnd() override;
@@ -78,12 +68,13 @@ namespace jela
         virtual bool ResolveCollision(PolygonCollider* /*pCollider*/) {return false;}
 
     private:
+        static constexpr bool p = std::is_pointer_v<const int* const>;
 
         template <typename Func, cDerivedComponentPointer... Types>
             requires cColliderFunction<Func, Types...>
-        void InvokeColliderFunction(Func& func, const SpecificColliderPtr& pCollider, List<Types...>)
+        void InvokeColliderFunction(Func& func, const SpecificColliderPtr& pCollider, Pack<Types...>)
         {
-            return InvokeColliderFunction<Func, Types...>(func, pCollider);
+            InvokeColliderFunction<Func, Types...>(func, pCollider);
         }
         template <typename Func, cDerivedComponentPointer T, cDerivedComponentPointer... Types>
             requires cColliderFunction<Func, T, Types...>
@@ -101,6 +92,15 @@ namespace jela
         bool m_IsTrigger{};
         bool m_IsColliding{};
         const SpecificColliderPtr m_pCollider;
+    };
+
+    class PolygonCollider : public Collider
+    {
+    protected:
+        bool CheckCollision(RectangleCollider* ) override{return false;}
+        bool CheckCollision(CircleCollider* ) override{return false;}
+        void ResolveCollision(RectangleCollider* ) override{}
+        void ResolveCollision(CircleCollider* ) override{}
     };
 
 }
