@@ -17,9 +17,6 @@ namespace jela
 
 namespace jela::utils
 {
-
-
-
     // Following functions originate from Koen Samyn, professor Game Development at Howest
 
     enum class Intersections
@@ -29,6 +26,10 @@ namespace jela::utils
         None
     };
 
+    constexpr bool NearZero(float value, float epsilon = std::numeric_limits<float>::epsilon())
+    {
+        return value < epsilon && value > -epsilon;
+    }
     float Distance(float x1, float y1, float x2, float y2);
     float Distance(const Point2f& p1, const Point2f& p2);
 
@@ -55,7 +56,7 @@ namespace jela::utils
     Intersections IntersectRectLine(const Rectf& r, const Point2f& p1, const Point2f& p2, std::pair<Point2f, Point2f>& intersections);
 
     template <std::swappable E>
-    static void SwapEraseOnVector(std::vector<E>& v, size_t idx)
+    static constexpr void SwapEraseOnVector(std::vector<E>& v, size_t idx)
     {
         if (idx >= v.size()) throw std::out_of_range{"Index out of range"};
 

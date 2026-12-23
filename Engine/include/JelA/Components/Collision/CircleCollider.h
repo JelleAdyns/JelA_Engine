@@ -14,19 +14,18 @@ namespace jela
         explicit CircleCollider(float radius);
 
         void DrawGizmos() override;
-        void SetOffset(Vector2f centerOffset);
         void SetRadius(float radius);
 
         Circlef GetCircle() const;
-        Point2f GetWorldPos() const;
+        Circlef GetWorldCircle() const;
     protected:
-        bool CheckCollision(RectangleCollider* /*pCollider*/) override;
-        bool CheckCollision(CircleCollider* pCollider) override;
-        void ResolveCollision(RectangleCollider* /*pCollider*/) override;
+        bool CheckCollision(const AxisAlignedBoxCollider* pCollider) override;
+        bool CheckCollision(const CircleCollider* pCollider) override;
+        void ResolveCollision(AxisAlignedBoxCollider* pCollider) override;
         void ResolveCollision(CircleCollider* pCollider) override;
 
     private:
-        Circlef m_Circle{};
+        float m_Radius{};
     };
 }
 

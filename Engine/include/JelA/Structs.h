@@ -4,6 +4,7 @@
 #include <cassert>
 #include <numbers>
 
+#include "Utils.h"
 #include "Misc/Defines.h"
 #include "Misc/Concepts.h"
 
@@ -49,19 +50,19 @@ namespace jela
 		constexpr Vector2f operator*(cFloatArithmetic auto rhs) const { return { x * rhs, y * rhs }; }
 		constexpr Vector2f operator/(cFloatArithmetic auto rhs) const
 		{
-			assert((std::abs(static_cast<float>(rhs)) > FLT_EPS)); return { x / rhs, y / rhs };
+			assert(!utils::NearZero(static_cast<float>(rhs))); return { x / rhs, y / rhs };
 		}
 		constexpr Vector2f& operator*=(cFloatArithmetic auto rhs) { x = x * rhs; y = y * rhs; return *this; }
 		constexpr Vector2f& operator/=(cFloatArithmetic auto rhs)
 		{
-			assert((std::abs(static_cast<float>(rhs)) > FLT_EPS)); x = x / rhs; y = y / rhs; return *this;
+			assert(!utils::NearZero(static_cast<float>(rhs))); x = x / rhs; y = y / rhs; return *this;
 		}
 
     	constexpr bool operator==(const Vector2f& rhs) const
         {
         	// Avoiding std::abs, so this function can be constexpr
-        	if ((x > rhs.x) ? (x - rhs.x > FLT_EPS) : (rhs.x - x > FLT_EPS)) return false;
-        	if ((y > rhs.y) ? (y - rhs.y > FLT_EPS) : (rhs.y - y > FLT_EPS)) return false;
+        	if (!utils::NearZero(x - rhs.x)) return false;
+        	if (!utils::NearZero(y - rhs.y)) return false;
         	return true;
         }
 
@@ -145,20 +146,20 @@ namespace jela
 		constexpr Vector3f operator*(cFloatArithmetic auto rhs) const { return { x * rhs, y * rhs, z * rhs }; }
 		constexpr Vector3f operator/(cFloatArithmetic auto rhs) const
     	{
-    		assert((std::abs(static_cast<float>(rhs)) > FLT_EPS)); return { x / rhs, y / rhs, z / rhs };
+    		assert(!utils::NearZero(static_cast<float>(rhs))); return { x / rhs, y / rhs, z / rhs };
     	}
 		constexpr Vector3f& operator*=(cFloatArithmetic auto rhs) { x = x * rhs; y = y * rhs; z = z * rhs; return *this; }
 		constexpr Vector3f& operator/=(cFloatArithmetic auto rhs)
 		{
-			assert((std::abs(static_cast<float>(rhs)) > FLT_EPS)); x = x / rhs; y = y / rhs; z = z / rhs; return *this;
+			assert(!utils::NearZero(static_cast<float>(rhs))); x = x / rhs; y = y / rhs; z = z / rhs; return *this;
 		}
 
     	constexpr bool operator==(const Vector3f& rhs) const
     	{
     		// Avoiding std::abs, so this function can be constexpr
-		    if ((x > rhs.x) ? (x - rhs.x > FLT_EPS) : (rhs.x - x > FLT_EPS)) return false;
-		    if ((y > rhs.y) ? (y - rhs.y > FLT_EPS) : (rhs.y - y > FLT_EPS)) return false;
-		    if ((z > rhs.z) ? (z - rhs.z > FLT_EPS) : (rhs.z - z > FLT_EPS)) return false;
+		    if (!utils::NearZero(x - rhs.x)) return false;
+		    if (!utils::NearZero(y - rhs.y)) return false;
+		    if (!utils::NearZero(z - rhs.z)) return false;
     		return true;
     	}
 
@@ -443,7 +444,9 @@ namespace jela
 			assert((topRight.x >= bottomLeft.x && topRight.y >= bottomLeft.y));
 		}
 
+		constexpr float Left() const { return left; }
 		constexpr float Right() const { return left + width; }
+		constexpr float Bottom() const { return bottom; }
 		constexpr float Top() const { return bottom + height; }
 		constexpr Point2f BottomLeft() const { return Point2f{left, bottom}; }
 		constexpr Point2f BottomRight() const { return Point2f{Right(), bottom}; }
@@ -514,7 +517,9 @@ namespace jela
 			assert((bottomRight.x >= topLeft.x && bottomRight.y >= topLeft.y));
 		}
 
+		constexpr float Left() const { return left; }
 		constexpr float Right() const { return left + width; }
+		constexpr float Top() const { return top; }
 		constexpr float Bottom() const { return top + height; }
 		constexpr Point2f BottomLeft() const { return Point2f{left, Bottom()}; }
 		constexpr Point2f BottomRight() const { return Point2f{Right(), Bottom()}; }

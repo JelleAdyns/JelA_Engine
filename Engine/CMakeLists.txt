@@ -80,7 +80,7 @@ set(LIB_SOURCES
         src/Components/LineStylizer.cpp
         include/JelA/Components/Collision/Collider.h
         include/JelA/Components/Collision/CircleCollider.h
-        include/JelA/Components/Collision/RectangleCollider.h
+        include/JelA/Components/Collision/AxisAlignedBoxCollider.h
         src/Components/Collision/Collider.cpp
         src/Components/Collision/CircleCollider.cpp
         src/SceneHandlers/GameObjectHandler.cpp
@@ -89,6 +89,7 @@ set(LIB_SOURCES
         src/SceneHandlers/ComponentHandler.h
         src/SceneHandlers/PhysicsHandler.cpp
         src/SceneHandlers/PhysicsHandler.h
+        src/Components/Collision/AxisAlignedBoxCollider.cpp
 )
 
 set(LIB_HEADERS ${LIB_SOURCES})

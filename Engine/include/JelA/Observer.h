@@ -182,9 +182,6 @@ namespace jela
         ~Observer() = default;
 
     };
-
-using f  = Subject<Observer<int,void>, true>;
-
 }
 
 

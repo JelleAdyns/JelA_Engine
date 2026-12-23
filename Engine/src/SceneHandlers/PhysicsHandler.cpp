@@ -29,10 +29,9 @@ namespace jela
             {
                 const auto pColliderB = m_pColliderComps[indexB];
                 if (pColliderA == pColliderB) continue;
-
                 const bool BIsTrigger = pColliderB->IsTrigger();
-
                 if (AIsTrigger && BIsTrigger) continue;
+
 
                 const bool collided = pColliderA->CheckCollision(pColliderB->GetSpecificCollider());
 

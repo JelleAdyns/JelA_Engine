@@ -44,7 +44,7 @@ namespace jela::utils
             // (-b +- sqrt(D)) / 2*a
             float x1{}, x2{};
 
-            if (std::abs(info.a) > FLT_EPSILON)
+            if (!NearZero(info.a))
             {
                 const float sqrtD{ sqrtf(info.Discriminant) };
                 const float denom{ 1 / (2 * info.a) };
@@ -61,7 +61,7 @@ namespace jela::utils
             intersections.second.x += x2;
             intersections.second.y += y2;
 
-            if (std::abs(info.Discriminant) < FLT_EPSILON)
+            if (NearZero(info.Discriminant))
             {
                 intersections.second.x = FLT_MAX;
                 intersections.second.y = FLT_MAX;
@@ -95,16 +95,12 @@ namespace jela::utils
 
     bool IsPointInRect(const Point2f & p, const Rectf & r)
     {
-        return p.x >= r.left and
-            p.x <= (r.left + r.width) and
+        return p.x >= r.Left() && p.x <= r.Right() &&
 #ifdef MATHEMATICAL_COORDINATESYSTEM
-            p.y >= r.bottom and
-            p.y <= (r.bottom + r.height);
+            p.y >= r.Bottom()  && p.y <= r.Top();
 #else
-            p.y >= r.top and
-            p.y <= (r.top + r.height);
+            p.y >= r.Top() && p.y <= r.Bottom();
 #endif // MATHEMATICAL_COORDINATESYSTEM
-
     }
 
     bool IsPointInCircle(const Point2f & p, const Circlef & c)
@@ -151,20 +147,16 @@ namespace jela::utils
 
     bool IsOverlapping(const Rectf & r1, const Rectf & r2)
     {
-
+        if (r1.Right() < r2.Left() || r2.Right() < r1.Left() ||
 #ifdef MATHEMATICAL_COORDINATESYSTEM
-        if ((r1.left + r1.width) < r2.left || (r2.left + r2.width) < r1.left ||
-            r1.bottom > (r2.bottom + r2.height) || r2.bottom > (r1.bottom + r1.height))
-        {
-            return false;
-        }
+            r1.Bottom() > r2.Top() || r2.Bottom() > r1.Top()
 #else
-        if ((r1.left + r1.width) < r2.left || (r2.left + r2.width) < r1.left ||
-            (r1.top + r1.height) < r2.top || (r2.top + r2.height) < r1.top)
+            r1.Bottom() < r2.Top() || r2.Bottom() < r1.Top()
+#endif // MATHEMATICAL_COORDINATESYSTEM
+            )
         {
             return false;
         }
-#endif // MATHEMATICAL_COORDINATESYSTEM
 
         return true;
     }
@@ -177,35 +169,23 @@ namespace jela::utils
         {
             return (c.center - ClosestPointOnLine(c.center, p1, p2)).SquaredLength() <= c.rad * c.rad;
         };
-        const float right = r.left + r.width;
+        const auto bottomLeft = r.BottomLeft();
+        const auto bottomRight = r.BottomRight();
+        const auto topLeft = r.TopLeft();
+        const auto topRight = r.TopRight();
 
-#ifdef MATHEMATICAL_COORDINATESYSTEM
-        const float top = r.bottom + r.height;
-        if (isOverlapping( Point2f{ r.left, r.bottom }, Point2f{ r.left, top })) return true;
-
-        if (isOverlapping( Point2f{ r.left, r.bottom }, Point2f{ right, r.bottom })) return true;
-
-        if (isOverlapping( Point2f{ r.left, top }, Point2f{ right, top })) return true;
-
-        if (isOverlapping( Point2f{ right, top }, Point2f{ right, r.bottom })) return true;
-#else
-        const float bottom = r.top + r.height;
-        if (isOverlapping( Point2f{ r.left, r.top }, Point2f{ r.left, bottom })) return true;
-
-        if (isOverlapping( Point2f{ r.left, r.top }, Point2f{ right, r.top })) return true;
-
-        if (isOverlapping( Point2f{ r.left, bottom }, Point2f{ right, bottom })) return true;
-
-        if (isOverlapping( Point2f{ right, bottom }, Point2f{ right, r.top })) return true;
-
-#endif // MATHEMATICAL_COORDINATESYSTEM
+        if (isOverlapping( bottomLeft, topLeft)) return true;
+        if (isOverlapping( bottomLeft, bottomRight)) return true;
+        if (isOverlapping( topLeft, topRight)) return true;
+        if (isOverlapping( topRight, bottomRight)) return true;
 
         return false;
     }
 
     bool IsOverlapping(const Circlef & c1, const Circlef & c2)
     {
-        return (c2.center - c1.center).SquaredLength() < (c1.rad + c2.rad) * (c1.rad + c2.rad);
+        const auto radDist = c1.rad + c2.rad;
+        return (c2.center - c1.center).SquaredLength() < radDist * radDist;
     }
 
 
@@ -241,7 +221,7 @@ namespace jela::utils
         const Vector2f bToPoint{ linePointB, point };
 
         // If not on same line, return false
-        if (std::abs(Vector2f::Cross(aToPoint, bToPoint)) > epsilon) return false;
+        if (!NearZero(Vector2f::Cross(aToPoint, bToPoint), epsilon)) return false;
 
         // Both vectors must point in opposite directions if p is between a and b
         if (Vector2f::Dot(aToPoint, bToPoint) > 0) return false;
@@ -251,9 +231,9 @@ namespace jela::utils
 
     Intersections IntersectEllipse(const Ellipsef& e, const Vector2f& line, const Point2f& origin, std::pair<Point2f, Point2f>& intersections)
     {
-        if (std::abs(line.x) < FLT_EPSILON) // Vertical line
+        if (NearZero(line.x)) // Vertical line
         {
-            if (std::abs(origin.x - (e.center.x - e.radiusX)) < FLT_EPSILON || std::abs(origin.x - (e.center.x + e.radiusX)) < FLT_EPSILON)
+            if (NearZero(origin.x - (e.center.x - e.radiusX)) || NearZero(origin.x - (e.center.x + e.radiusX)))
             {
                 intersections.first = jela::Point2f{ origin.x, e.center.y };
                 intersections.second = jela::Point2f{ FLT_MAX, FLT_MAX };
@@ -283,7 +263,7 @@ namespace jela::utils
 
         CalculateIntersections(slopeCoefficient, lineElevation, info, intersections);
 
-        if (std::abs(info.Discriminant) < FLT_EPSILON)
+        if (NearZero(info.Discriminant))
             return Intersections::One;
 
         return Intersections::Double;
@@ -297,9 +277,9 @@ namespace jela::utils
     }
     Intersections IntersectCircle(const Circlef& circle, const Vector2f& line, const Point2f& origin, std::pair<Point2f, Point2f>& intersections)
     {
-        if (std::abs(line.x) < FLT_EPSILON) // Vertical line
+        if (NearZero(line.x)) // Vertical line
         {
-            if (std::abs(origin.x - (circle.center.x - circle.rad)) < FLT_EPSILON || std::abs(origin.x - (circle.center.x + circle.rad)) < FLT_EPSILON)
+            if (NearZero(origin.x - (circle.center.x - circle.rad)) || NearZero(origin.x - (circle.center.x + circle.rad)))
             {
                 intersections.first = jela::Point2f{ origin.x, circle.center.y};
                 intersections.second = jela::Point2f{ FLT_MAX, FLT_MAX };
@@ -338,7 +318,7 @@ namespace jela::utils
 
         CalculateIntersections(slopeCoefficient, lineElevation, { a,b,c,D }, intersections);
 
-        if (std::abs(D) < FLT_EPSILON)
+        if (NearZero(D))
             return Intersections::One;
 
         return Intersections::Double;
@@ -352,11 +332,11 @@ namespace jela::utils
     }
     bool IntersectLines(const Vector2f & l1, const Point2f & origin1, const Vector2f & l2, const Point2f & origin2)
     {
-        if (std::abs(Vector2f::Cross(l1, l2)) <= FLT_EPSILON) // if parallel
+        if (NearZero(Vector2f::Cross(l1, l2))) // if parallel
         {
             const Vector2f OriginToOrigin{ origin1, origin2 };
             // if there's an offset, return false
-            if (std::abs(Vector2f::Cross(OriginToOrigin, l2)) > FLT_EPSILON) return false;
+            if (!NearZero(Vector2f::Cross(OriginToOrigin, l2))) return false;
         }
         return true;
     }
@@ -369,7 +349,7 @@ namespace jela::utils
         const Vector2f secondLine{ q1, q2 };
 
         if (const float crossArea = Vector2f::Cross(firstLine, secondLine);
-            std::abs(crossArea) <= FLT_EPSILON) // if parallel
+            NearZero(crossArea)) // if parallel
         {
             line1Interpolation = 0;
             line2Interpolation = 0;
@@ -399,16 +379,16 @@ namespace jela::utils
     Intersections IntersectRectLine(const Rectf & r, const Point2f & p1, const Point2f & p2, std::pair<Point2f, Point2f>&intersections)
     {
         const float xDenom{ p2.x - p1.x };
-        const float x1{ (r.left - p1.x) / xDenom };
-        const float x2{ (r.left + r.width - p1.x) / xDenom };
+        const float x1{ (r.Left() - p1.x) / xDenom };
+        const float x2{ (r.Right() - p1.x) / xDenom };
 
-        float yDenom{ p2.y - p1.y };
+        const float yDenom{ p2.y - p1.y };
 #ifdef MATHEMATICAL_COORDINATESYSTEM
-        const float y1{ (r.bottom - p1.y) / yDenom };
-        const float y2{ (r.bottom + r.height - p1.y) / yDenom };
+        const float y1{ (r.Bottom() - p1.y) / yDenom };
+        const float y2{ (r.Top() - p1.y) / yDenom };
 #else
-        const float y1{ (r.top - p1.y) / yDenom };
-        const float y2{ (r.top + r.height - p1.y) / yDenom };
+        const float y1{ (r.Top() - p1.y) / yDenom };
+        const float y2{ (r.Bottom() - p1.y) / yDenom };
 #endif // !MATHEMATICAL_COORDINATESYSTEM
 
         const float tMin{ std::max(std::min(x1,x2), std::min(y1,y2)) };

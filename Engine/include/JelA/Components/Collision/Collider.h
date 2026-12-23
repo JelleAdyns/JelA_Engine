@@ -8,8 +8,7 @@
 namespace jela
 {
     class CircleCollider;
-    class RectangleCollider;
-    class PolygonCollider;
+    class AxisAlignedBoxCollider;
     class Collider;
 
     template <typename... Types>
@@ -25,7 +24,7 @@ namespace jela
     {
         template <typename... Types> using PointerPack = Pack<std::remove_pointer_t<Types>*...>;
 
-        using ColliderPtrTypes = PointerPack< RectangleCollider, PolygonCollider,CircleCollider>;
+        using ColliderPtrTypes = PointerPack<AxisAlignedBoxCollider,CircleCollider>;
         using ColliderVariant = RebindPack_t<std::variant, ColliderPtrTypes>;
 
     public:
@@ -48,6 +47,9 @@ namespace jela
         void OnCollision() override;
         void OnCollisionEnd() override;
 
+        void SetOffset(const Vector2f& centerOffset);
+        Vector2f GetOffset() const;
+
         virtual bool CheckCollision(const SpecificColliderPtr& pCollider);
         virtual void ResolveCollision(const SpecificColliderPtr& pCollider);
         void HandleCollisionResult(bool collided);
@@ -59,16 +61,25 @@ namespace jela
 
     protected:
         explicit Collider(ColliderVariant&& pCollider);
-        virtual bool CheckCollision(RectangleCollider* pCollider) = 0;
-        virtual bool CheckCollision(CircleCollider* pCollider) = 0;
-        virtual bool CheckCollision(PolygonCollider* /*pCollider*/) {return false;}
+        explicit Collider(const Vector2f& offset, ColliderVariant&& pCollider);
 
-        virtual void ResolveCollision(RectangleCollider* pCollider) = 0;
+        static bool CheckCollision(const AxisAlignedBoxCollider* pRect1, const AxisAlignedBoxCollider* pRect2);
+        static bool CheckCollision(const CircleCollider* pCircle1, const CircleCollider* pCircle2);
+        static bool CheckCollision(const AxisAlignedBoxCollider* pRect, const CircleCollider* pCircle);
+
+        static void ResolveCollision(const AxisAlignedBoxCollider* pRect1, const AxisAlignedBoxCollider* pRect2);
+        static void ResolveCollision(const CircleCollider* pCircle1, const CircleCollider* pCircle2);
+        static void ResolveCollision(const AxisAlignedBoxCollider* pRect, const CircleCollider* pCircle);
+
+        virtual bool CheckCollision(const AxisAlignedBoxCollider* pCollider) = 0;
+        virtual bool CheckCollision(const CircleCollider* pCollider) = 0;
+
+        virtual void ResolveCollision(AxisAlignedBoxCollider* pCollider) = 0;
         virtual void ResolveCollision(CircleCollider* pCollider) = 0;
-        virtual bool ResolveCollision(PolygonCollider* /*pCollider*/) {return false;}
 
+        static void Separate(const Collider* pCollider1, const Collider* pCollider2, float separation, const Vector2f& direction);
     private:
-        static constexpr bool p = std::is_pointer_v<const int* const>;
+        static void DetermineDirectionAndDistance(const Point2f& p1, const Point2f& p2, Vector2f& direction, float& distance);
 
         template <typename Func, cDerivedComponentPointer... Types>
             requires cColliderFunction<Func, Types...>
@@ -91,16 +102,8 @@ namespace jela
 
         bool m_IsTrigger{};
         bool m_IsColliding{};
+        Vector2f m_Offset{};
         const SpecificColliderPtr m_pCollider;
-    };
-
-    class PolygonCollider : public Collider
-    {
-    protected:
-        bool CheckCollision(RectangleCollider* ) override{return false;}
-        bool CheckCollision(CircleCollider* ) override{return false;}
-        void ResolveCollision(RectangleCollider* ) override{}
-        void ResolveCollision(CircleCollider* ) override{}
     };
 
 }
