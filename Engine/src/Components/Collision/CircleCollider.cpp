@@ -28,11 +28,11 @@ namespace jela
     {
         return Collider::CheckCollision(this, pCollider);
     }
-    void CircleCollider::ResolveCollision(AxisAlignedBoxCollider* pCollider)
+    void CircleCollider::ResolveCollision(const AxisAlignedBoxCollider* pCollider)
     {
         Collider::ResolveCollision(pCollider, this);
     }
-    void CircleCollider::ResolveCollision(CircleCollider* pCollider)
+    void CircleCollider::ResolveCollision(const CircleCollider* pCollider)
     {
         Collider::ResolveCollision(this, pCollider);
     }

@@ -42,35 +42,35 @@ namespace jela
         for (Component* pComp : m_Components | std::views::values)
             pComp->Update();
     }
-    void GameObject::OnCollisionStart()
+    void GameObject::OnCollisionStart(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnCollisionStart();
+            pComp->OnCollisionStart(pCollider);
     }
-    void GameObject::OnCollision()
+    void GameObject::OnCollision(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnCollision();
+            pComp->OnCollision(pCollider);
     }
-    void GameObject::OnCollisionEnd()
+    void GameObject::OnCollisionEnd(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnCollisionEnd();
+            pComp->OnCollisionEnd(pCollider);
     }
-    void GameObject::OnTriggerStart()
+    void GameObject::OnTriggerStart(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnTriggerStart();
+            pComp->OnTriggerStart(pCollider);
     }
-    void GameObject::OnTrigger()
+    void GameObject::OnTrigger(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnTrigger();
+            pComp->OnTrigger(pCollider);
     }
-    void GameObject::OnTriggerEnd()
+    void GameObject::OnTriggerEnd(Collider* pCollider)
     {
         for (Component* pComp : m_Components | std::views::values)
-            pComp->OnTriggerEnd();
+            pComp->OnTriggerEnd(pCollider);
     }
 
     void GameObject::MarkDead()

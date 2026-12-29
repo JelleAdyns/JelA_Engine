@@ -19,11 +19,12 @@ namespace jela
     protected:
         bool CheckCollision(const CircleCollider* pCollider) override;
         bool CheckCollision(const AxisAlignedBoxCollider* pCollider) override;
-        void ResolveCollision(AxisAlignedBoxCollider* pCollider) override;
-        void ResolveCollision(CircleCollider* pCollider) override;
+        void ResolveCollision(const AxisAlignedBoxCollider* pCollider) override;
+        void ResolveCollision(const CircleCollider* pCollider) override;
 
     private:
-        Rectf m_Rect{};
+        float m_Width;
+        float m_Height;
     };
 } // jela
 

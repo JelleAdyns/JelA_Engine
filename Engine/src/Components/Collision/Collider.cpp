@@ -30,7 +30,7 @@ namespace jela
         const auto rect1 = pRect1->GetWorldRect();
         const auto rect2 = pRect2->GetWorldRect();
 
-        Vector2f direction{};
+        Vector2f direction{1,0};
         float dist{std::numeric_limits<float>::max()};
         const auto RL = std::abs(rect1.Left() - rect2.Right());
         const auto LR = std::abs(rect1.Right() - rect2.Left());
@@ -118,6 +118,9 @@ namespace jela
     }
     void Collider::Separate(const Collider* pCollider1, const Collider* pCollider2, float separation, const Vector2f& direction)
     {
+        // adding half a pixel so colliders don't endlessly try to resolve collision with extremely small values
+        if (separation < 0.5f) separation += 0.5f;
+
         const auto thisTransform = pCollider1->GetOwner()->Transform();
         thisTransform->SetWorldPos(thisTransform->WorldPosition() + direction * separation);
 
@@ -150,29 +153,14 @@ namespace jela
     {
         Scene::ColliderDoor::RegisterCollider(GetOwner()->OwnerScene(),this);
     }
-    void Collider::OnTriggerStart()
+    void Collider::OnCollisionStart(Collider* /*pCollider*/)
     {
-        m_IsColliding = true;
     }
-    void Collider::OnTrigger()
+    void Collider::OnCollision(Collider* /*pCollider*/)
     {
-        m_IsColliding = true;
     }
-    void Collider::OnTriggerEnd()
+    void Collider::OnCollisionEnd(Collider* /*pCollider*/)
     {
-        m_IsColliding = false;
-    }
-    void Collider::OnCollisionStart()
-    {
-        m_IsColliding = true;
-    }
-    void Collider::OnCollision()
-    {
-        m_IsColliding = true;
-    }
-    void Collider::OnCollisionEnd()
-    {
-        m_IsColliding = false;
     }
     void Collider::SetOffset(const Vector2f& centerOffset)
     {
@@ -194,27 +182,27 @@ namespace jela
         auto l = [this]<cDerivedComponentPointer T>(const T pCol){ this->ResolveCollision(pCol);};
         InvokeColliderFunction(l, pCollider, ColliderPtrTypes{});
     }
-    void Collider::HandleCollisionResult(bool collided)
+    void Collider::HandleCollisionResult(Collider* pOtherCollider, bool collided, bool wasAlreadyColliding) const
     {
         if (collided)
         {
             if (m_IsTrigger)
             {
-                if (m_IsColliding) GetOwner()->OnTrigger();
-                else               GetOwner()->OnTriggerStart();
+                if (wasAlreadyColliding) GetOwner()->OnTrigger(pOtherCollider);
+                else                     GetOwner()->OnTriggerStart(pOtherCollider);
             }
             else
             {
-                if (m_IsColliding) GetOwner()->OnCollision();
-                else               GetOwner()->OnCollisionStart();
+                if (wasAlreadyColliding) GetOwner()->OnCollision(pOtherCollider);
+                else                     GetOwner()->OnCollisionStart(pOtherCollider);
             }
         }
         else
         {
-            if (m_IsColliding)
+            if (wasAlreadyColliding)
             {
-                if (m_IsTrigger) GetOwner()->OnTriggerEnd();
-                else             GetOwner()->OnCollisionEnd();
+                if (m_IsTrigger) GetOwner()->OnTriggerEnd(pOtherCollider);
+                else             GetOwner()->OnCollisionEnd(pOtherCollider);
             }
         }
     }

@@ -185,7 +185,7 @@ namespace jela::utils
     bool IsOverlapping(const Circlef & c1, const Circlef & c2)
     {
         const auto radDist = c1.rad + c2.rad;
-        return (c2.center - c1.center).SquaredLength() < radDist * radDist;
+        return (c2.center - c1.center).SquaredLength() <= radDist * radDist;
     }
 
 

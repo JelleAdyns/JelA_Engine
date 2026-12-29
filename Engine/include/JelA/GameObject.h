@@ -111,12 +111,12 @@ namespace jela
         void Draw() const;
         void FixedUpdate();
         void Update();
-        void OnCollisionStart();
-        void OnCollision();
-        void OnCollisionEnd();
-        void OnTriggerStart();
-        void OnTrigger();
-        void OnTriggerEnd();
+        void OnCollisionStart(Collider*);
+        void OnCollision(Collider*);
+        void OnCollisionEnd(Collider*);
+        void OnTriggerStart(Collider*);
+        void OnTrigger(Collider*);
+        void OnTriggerEnd(Collider*);
 
         void MarkDead();
         bool IsDead() const { return m_IsDead; }

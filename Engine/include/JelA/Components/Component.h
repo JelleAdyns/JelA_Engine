@@ -11,6 +11,7 @@ namespace jela
     class Component;
     class Scene;
     class GameObject;
+    class Collider;
 
     template <typename DerivedType>
     concept cDerivedComponent =
@@ -88,13 +89,13 @@ namespace jela
         virtual void FixedUpdate() {}
         virtual void Update() {}
 
-        virtual void OnCollisionStart() {}
-        virtual void OnCollision() {}
-        virtual void OnCollisionEnd() {}
+        virtual void OnCollisionStart(Collider*) {}
+        virtual void OnCollision(Collider*) {}
+        virtual void OnCollisionEnd(Collider*) {}
 
-        virtual void OnTriggerStart() {}
-        virtual void OnTrigger() {}
-        virtual void OnTriggerEnd() {}
+        virtual void OnTriggerStart(Collider*) {}
+        virtual void OnTrigger(Collider*) {}
+        virtual void OnTriggerEnd(Collider*) {}
 
         void SetOwner(ComponentOwnerKey, GameObject* pObject)
         {

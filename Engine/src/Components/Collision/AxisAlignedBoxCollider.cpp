@@ -12,7 +12,8 @@ namespace jela
     {}
     AxisAlignedBoxCollider::AxisAlignedBoxCollider(const Vector2f& offset, float width, float height):
         Collider{offset, this},
-        m_Rect{- width/2, - height/2, width, height}
+        m_Width{width},
+        m_Height{height}
     {}
     void AxisAlignedBoxCollider::DrawGizmos()
     {
@@ -20,24 +21,25 @@ namespace jela
     }
     void AxisAlignedBoxCollider::SetWidth(float width)
     {
-        m_Rect = {- width/2, - m_Rect.height/2, width, m_Rect.height};
+        m_Width = width;
     }
     void AxisAlignedBoxCollider::SetHeight(float height)
     {
-        m_Rect = {- m_Rect.width/2, - height/2, m_Rect.width, height};
+        m_Height = height;
     }
 
     Rectf AxisAlignedBoxCollider::GetRect() const
     {
-        return m_Rect;
+        return {- m_Width/2, - m_Height/2, m_Width, m_Height};
     }
     Rectf AxisAlignedBoxCollider::GetWorldRect() const
     {
+        const auto rect = GetRect();
         const auto& worldTransform = GetOwner()->Transform()->WorldTransform();
         const auto transformedPos = worldTransform.TransformPoint(
-            (USE_MATHEMATICAL_COORDINATESYSTEM ? m_Rect.BottomLeft() : m_Rect.TopLeft()) + GetOffset()
+            (USE_MATHEMATICAL_COORDINATESYSTEM ? rect.BottomLeft() : rect.TopLeft()) + GetOffset()
             );
-        return Rectf{transformedPos, m_Rect.width, m_Rect.height};
+        return Rectf{transformedPos, m_Width, m_Height};
     }
     bool AxisAlignedBoxCollider::CheckCollision(const CircleCollider* pCollider)
     {
@@ -47,11 +49,11 @@ namespace jela
     {
         return Collider::CheckCollision(this, pCollider);
     }
-    void AxisAlignedBoxCollider::ResolveCollision(AxisAlignedBoxCollider* pCollider)
+    void AxisAlignedBoxCollider::ResolveCollision(const AxisAlignedBoxCollider* pCollider)
     {
         Collider::ResolveCollision(this, pCollider);
     }
-    void AxisAlignedBoxCollider::ResolveCollision(CircleCollider* pCollider)
+    void AxisAlignedBoxCollider::ResolveCollision(const CircleCollider* pCollider)
     {
         Collider::ResolveCollision(this, pCollider);
     }

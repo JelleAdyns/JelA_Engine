@@ -14,10 +14,22 @@ namespace jela
                it != m_pColliderComps.cend())
         {
             m_pColliderComps.erase(it);
+
+
+            // If the collider was colliding with others, trigger a 'end collision' event for the other colliders before erasing the pair
+            std::erase_if(m_CollidingObjects,[pCollider](const std::pair<Collider*, Collider*>& pair)
+            {
+                if (pair.first != pCollider && pair.second != pCollider) return false;
+
+                if      (pair.first  == pCollider) pair.second->HandleCollisionResult(pair.first,  false, true);
+                else if (pair.second == pCollider) pair.first ->HandleCollisionResult(pair.second, false, true);
+
+                return true;
+            });
         }
         else OutputDebugString(_T("Tried to remove Collider from buffer, but couldn't find it!"));
     }
-    void PhysicsHandler::HandleCollision() const
+    void PhysicsHandler::HandleCollision()
     {
         auto size = m_pColliderComps.size();
         for (decltype(size) indexA = 0; indexA < size; ++indexA)
@@ -34,20 +46,28 @@ namespace jela
 
 
                 const bool collided = pColliderA->CheckCollision(pColliderB->GetSpecificCollider());
+                const auto collidingPairIt = CollidingPairPosition(pColliderA, pColliderB);
+                const bool wereColliding = collidingPairIt != m_CollidingObjects.cend();
 
-                pColliderA->HandleCollisionResult(collided);
-                pColliderB->HandleCollisionResult(collided);
+                pColliderA->HandleCollisionResult(pColliderB, collided, wereColliding);
+                pColliderB->HandleCollisionResult(pColliderA, collided, wereColliding);
 
-                if (collided && !AIsTrigger && !BIsTrigger)
+                if (collided)
                 {
-                    pColliderA->ResolveCollision(pColliderB->GetSpecificCollider());
-                }
+                    if (!wereColliding) m_CollidingObjects.emplace_back(pColliderA, pColliderB);
 
+                    if (!AIsTrigger && !BIsTrigger)
+                        pColliderA->ResolveCollision(pColliderB->GetSpecificCollider());
+                }
+                else if (wereColliding)
+                    m_CollidingObjects.erase(collidingPairIt);
             }
         }
     }
     void PhysicsHandler::Clear()
     {
         m_pColliderComps.clear();
+        m_CollidingObjects.clear();
     }
+
 } // jela

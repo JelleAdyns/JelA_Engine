@@ -40,19 +40,16 @@ namespace jela
 
         ~Collider() override;
         void Init() override;
-        void OnTriggerStart() override;
-        void OnTrigger() override;
-        void OnTriggerEnd() override;
-        void OnCollisionStart() override;
-        void OnCollision() override;
-        void OnCollisionEnd() override;
+        void OnCollisionStart(Collider* pCollider) override;
+        void OnCollision(Collider* pCollider) override;
+        void OnCollisionEnd(Collider* pCollider) override;
 
         void SetOffset(const Vector2f& centerOffset);
         Vector2f GetOffset() const;
 
         virtual bool CheckCollision(const SpecificColliderPtr& pCollider);
         virtual void ResolveCollision(const SpecificColliderPtr& pCollider);
-        void HandleCollisionResult(bool collided);
+        void HandleCollisionResult(Collider* pOtherCollider, bool collided, bool wasAlreadyColliding) const;
         void SetIsTrigger(bool isTrigger);
         void ToggleIsTrigger();
         bool IsTrigger() const;
@@ -74,8 +71,8 @@ namespace jela
         virtual bool CheckCollision(const AxisAlignedBoxCollider* pCollider) = 0;
         virtual bool CheckCollision(const CircleCollider* pCollider) = 0;
 
-        virtual void ResolveCollision(AxisAlignedBoxCollider* pCollider) = 0;
-        virtual void ResolveCollision(CircleCollider* pCollider) = 0;
+        virtual void ResolveCollision(const AxisAlignedBoxCollider* pCollider) = 0;
+        virtual void ResolveCollision(const CircleCollider* pCollider) = 0;
 
         static void Separate(const Collider* pCollider1, const Collider* pCollider2, float separation, const Vector2f& direction);
     private:
@@ -101,7 +98,6 @@ namespace jela
         }
 
         bool m_IsTrigger{};
-        bool m_IsColliding{};
         Vector2f m_Offset{};
         const SpecificColliderPtr m_pCollider;
     };
