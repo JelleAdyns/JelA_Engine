@@ -90,6 +90,8 @@ set(LIB_SOURCES
         src/SceneHandlers/PhysicsHandler.cpp
         src/SceneHandlers/PhysicsHandler.h
         src/Components/Collision/AxisAlignedBoxCollider.cpp
+        include/JelA/Components/Collision/BoxCollider.h
+        src/Components/Collision/BoxCollider.cpp
 )
 
 set(LIB_HEADERS ${LIB_SOURCES})

@@ -9,6 +9,7 @@ namespace jela
 {
     class CircleCollider;
     class AxisAlignedBoxCollider;
+    class BoxCollider;
     class Collider;
 
     template <typename... Types>
@@ -24,7 +25,7 @@ namespace jela
     {
         template <typename... Types> using PointerPack = Pack<std::remove_pointer_t<Types>*...>;
 
-        using ColliderPtrTypes = PointerPack<AxisAlignedBoxCollider,CircleCollider>;
+        using ColliderPtrTypes = PointerPack<BoxCollider, AxisAlignedBoxCollider, CircleCollider>;
         using ColliderVariant = RebindPack_t<std::variant, ColliderPtrTypes>;
 
     public:
@@ -62,21 +63,30 @@ namespace jela
         explicit Collider(ColliderVariant&& pCollider);
         explicit Collider(const Vector2f& offset, ColliderVariant&& pCollider);
 
-        static bool CheckCollision(const AxisAlignedBoxCollider* pRect1, const AxisAlignedBoxCollider* pRect2);
+        static bool CheckCollision(const AxisAlignedBoxCollider* pBox1, const AxisAlignedBoxCollider* pBox2);
+        static bool CheckCollision(const BoxCollider* pBox1, const BoxCollider* pBox2);
         static bool CheckCollision(const CircleCollider* pCircle1, const CircleCollider* pCircle2);
-        static bool CheckCollision(const AxisAlignedBoxCollider* pRect, const CircleCollider* pCircle);
+        static bool CheckCollision(const BoxCollider* pBox, const AxisAlignedBoxCollider* pAABox);
+        static bool CheckCollision(const AxisAlignedBoxCollider* pBox, const CircleCollider* pCircle);
+        static bool CheckCollision(const BoxCollider* pBox, const CircleCollider* pCircle);
 
-        static void ResolveCollision(const AxisAlignedBoxCollider* pRect1, const AxisAlignedBoxCollider* pRect2);
+        static void ResolveCollision(const AxisAlignedBoxCollider* pBox1, const AxisAlignedBoxCollider* pBox2);
+        static void ResolveCollision(const BoxCollider* pBox1, const BoxCollider* pBox2);
         static void ResolveCollision(const CircleCollider* pCircle1, const CircleCollider* pCircle2);
-        static void ResolveCollision(const AxisAlignedBoxCollider* pRect, const CircleCollider* pCircle);
+        static void ResolveCollision(const BoxCollider* pBox, const AxisAlignedBoxCollider* pAABox);
+        static void ResolveCollision(const AxisAlignedBoxCollider* pBox, const CircleCollider* pCircle);
+        static void ResolveCollision(const BoxCollider* pBox, const CircleCollider* pCircle);
 
         virtual bool CheckCollision(const AxisAlignedBoxCollider* pCollider) = 0;
+        virtual bool CheckCollision(const BoxCollider* pCollider) = 0;
         virtual bool CheckCollision(const CircleCollider* pCollider) = 0;
 
         virtual void ResolveCollision(const AxisAlignedBoxCollider* pCollider) = 0;
+        virtual void ResolveCollision(const BoxCollider* pCollider) = 0;
         virtual void ResolveCollision(const CircleCollider* pCollider) = 0;
 
         static void Separate(const Collider* pCollider1, const Collider* pCollider2, float separation, const Vector2f& direction);
+        bool m_Fill{};
     private:
         static void DetermineDirectionAndDistance(const Point2f& p1, const Point2f& p2, Vector2f& direction, float& distance);
 

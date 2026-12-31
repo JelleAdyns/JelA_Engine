@@ -47,6 +47,10 @@ namespace jela
     {
         return Collider::CheckCollision(this, pCollider);
     }
+    bool AxisAlignedBoxCollider::CheckCollision(const BoxCollider* pCollider)
+    {
+        return Collider::CheckCollision(pCollider, this);
+    }
     bool AxisAlignedBoxCollider::CheckCollision(const AxisAlignedBoxCollider* pCollider)
     {
         return Collider::CheckCollision(this, pCollider);
@@ -58,5 +62,9 @@ namespace jela
     void AxisAlignedBoxCollider::ResolveCollision(const CircleCollider* pCollider)
     {
         Collider::ResolveCollision(this, pCollider);
+    }
+    void AxisAlignedBoxCollider::ResolveCollision(const BoxCollider* pCollider)
+    {
+        Collider::ResolveCollision(pCollider, this);
     }
 }
