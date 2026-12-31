@@ -153,7 +153,7 @@ namespace jela
     {
         Scene::ColliderDoor::RegisterCollider(GetOwner()->OwnerScene(),this);
     }
-    void Collider::OnCollisionStart(Collider* /*pCollider*/)
+    void Collider::DrawWorldGizmos()
     {
     }
     void Collider::OnCollision(Collider* /*pCollider*/)
@@ -165,6 +165,10 @@ namespace jela
     void Collider::SetOffset(const Vector2f& centerOffset)
     {
         m_Offset = centerOffset;
+    }
+    void Collider::SetOffset(float xOffset, float yOffset)
+    {
+        SetOffset(Vector2f{xOffset, yOffset});
     }
     Vector2f Collider::GetOffset() const
     {

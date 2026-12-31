@@ -333,8 +333,11 @@ namespace jela::DX
         if (IsInFaultyState()) return;
         SetTransform();
 
-        if constexpr (USE_MATHEMATICAL_COORDINATESYSTEM) firstY = -firstY;
-
+        if constexpr (USE_MATHEMATICAL_COORDINATESYSTEM)
+        {
+            firstY = -firstY;
+            secondY = -secondY;
+        }
         get()->DrawLine(
             D2D1::Point2F(firstX, firstY),
             D2D1::Point2F(secondX, secondY),
@@ -505,6 +508,15 @@ namespace jela::DX
     {
         auto [width, height] = get()->GetSize();
         return Rectf{ 0, 0, width, height};
+    }
+    Color DeviceContext2D::GetDrawColor() const
+    {
+        const auto [r, g, b, a] = m_pDColorBrush->GetColor();
+        return Color{r, g, b, a};
+    }
+    Color DeviceContext2D::GetBackgroundColor() const
+    {
+        return Color{m_BGColor.r, m_BGColor.g, m_BGColor.b, m_BGColor.a};
     }
     HResultHandler DeviceContext2D::SetTargetBitmap(const SwapChain& swapChain)
     {

@@ -15,9 +15,11 @@ namespace jela
         m_Width{width},
         m_Height{height}
     {}
-    void AxisAlignedBoxCollider::DrawGizmos()
+    void AxisAlignedBoxCollider::DrawWorldGizmos()
     {
-        ENGINE.RenderMngr()->DrawRectangle(GetRect());
+        if (m_Fill) ENGINE.RenderMngr()->FillRectangle(GetWorldRect());
+        else ENGINE.RenderMngr()->DrawRectangle(GetWorldRect());
+        Collider::DrawWorldGizmos();
     }
     void AxisAlignedBoxCollider::SetWidth(float width)
     {
@@ -30,16 +32,16 @@ namespace jela
 
     Rectf AxisAlignedBoxCollider::GetRect() const
     {
-        return {- m_Width/2, - m_Height/2, m_Width, m_Height};
+        const auto& offset = GetOffset();
+        return {- m_Width/2 + offset.x, - m_Height/2 + offset.y, m_Width, m_Height};
     }
     Rectf AxisAlignedBoxCollider::GetWorldRect() const
     {
         const auto rect = GetRect();
+
         const auto& worldTransform = GetOwner()->Transform()->WorldTransform();
-        const auto transformedPos = worldTransform.TransformPoint(
-            (USE_MATHEMATICAL_COORDINATESYSTEM ? rect.BottomLeft() : rect.TopLeft()) + GetOffset()
-            );
-        return Rectf{transformedPos, m_Width, m_Height};
+        const auto worldScale = GetOwner()->Transform()->WorldScale();
+        return Rectf{worldTransform.TransformPoint(rect.Pos()), m_Width * worldScale.x, m_Height * worldScale.y};
     }
     bool AxisAlignedBoxCollider::CheckCollision(const CircleCollider* pCollider)
     {

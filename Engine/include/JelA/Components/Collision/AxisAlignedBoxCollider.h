@@ -11,7 +11,7 @@ namespace jela
         explicit AxisAlignedBoxCollider(float width, float height);
         explicit AxisAlignedBoxCollider(const Vector2f& offset, float width, float height);
 
-        void DrawGizmos() override;
+        void DrawWorldGizmos() override;
         void SetWidth(float width);
         void SetHeight(float height);
         Rectf GetRect() const;

@@ -13,7 +13,7 @@ namespace jela
         explicit CircleCollider(Vector2f centerOffset, float radius = 10.f);
         explicit CircleCollider(float radius);
 
-        void DrawGizmos() override;
+        void DrawWorldGizmos() override;
         void SetRadius(float radius);
 
         Circlef GetCircle() const;

@@ -40,11 +40,13 @@ namespace jela
 
         ~Collider() override;
         void Init() override;
+        void DrawWorldGizmos() override;
         void OnCollisionStart(Collider* pCollider) override;
         void OnCollision(Collider* pCollider) override;
         void OnCollisionEnd(Collider* pCollider) override;
 
         void SetOffset(const Vector2f& centerOffset);
+        void SetOffset(float xOffset, float yOffset);
         Vector2f GetOffset() const;
 
         virtual bool CheckCollision(const SpecificColliderPtr& pCollider);

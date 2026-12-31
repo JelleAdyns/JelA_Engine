@@ -16,9 +16,11 @@ namespace jela
     CircleCollider::CircleCollider(float radius):
         CircleCollider{Vector2f{}, radius}
     {}
-    void CircleCollider::DrawGizmos()
+    void CircleCollider::DrawWorldGizmos()
     {
-        ENGINE.RenderMngr()->DrawCircle(GetCircle());
+        if (m_Fill) ENGINE.RenderMngr()->FillCircle(GetWorldCircle());
+        else ENGINE.RenderMngr()->DrawCircle(GetWorldCircle());
+        Collider::DrawWorldGizmos();
     }
     bool CircleCollider::CheckCollision(const AxisAlignedBoxCollider* pCollider)
     {
@@ -47,6 +49,7 @@ namespace jela
     Circlef CircleCollider::GetWorldCircle() const
     {
         const auto& worldTransform = GetOwner()->Transform()->WorldTransform();
-        return Circlef{ worldTransform.TransformPoint(GetOffset()), m_Radius };
+        const auto worldScale = GetOwner()->Transform()->WorldScale();
+        return Circlef{ worldTransform.TransformPoint(GetOffset()), m_Radius * std::max(worldScale.x, worldScale.y) };
     }
 }
