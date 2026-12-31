@@ -10,11 +10,19 @@ namespace jela
     RenderManager::RenderManager(GameWindow* pWindow):
         m_pWindow{pWindow}
     {}
+    Color RenderManager::GetColor() const
+    {
+        return m_DXHandler.dDeviceContext2D.GetDrawColor();
+    }
+    Color RenderManager::GetBackgroundColor() const
+    {
+        return m_DXHandler.dDeviceContext2D.GetBackgroundColor();
+    }
     void RenderManager::SetColor(Color newColor) const
     {
         m_DXHandler.dDeviceContext2D.SetDrawColor(newColor);
     }
-    void RenderManager::SetBackGroundColor(Color newColor)
+    void RenderManager::SetBackgroundColor(Color newColor)
     {
         m_DXHandler.dDeviceContext2D.SetBackgroundColor(newColor);
     }

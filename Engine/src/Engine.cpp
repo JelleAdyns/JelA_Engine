@@ -42,7 +42,7 @@ namespace jela
             m_pInputManager = std::make_unique<InputManager>();
 
             m_pResourceManager->Start();
-            m_pRenderManager->SetBackGroundColor(bgColor);
+            m_pRenderManager->SetBackgroundColor(bgColor);
         }
         catch (...)
         {

@@ -160,6 +160,8 @@ namespace jela::DX
         void DrawTexture(ID2D1Bitmap* bitmap, const D2D1_RECT_F& destRect, const D2D1_RECT_F& srcRect = {}, float opacity = 1.f) const;
 
         Rectf GetSize() const;
+        Color GetDrawColor() const;
+        Color GetBackgroundColor() const;
 
         HResultHandler CreateBitmapFromWicBitmap(IWICFormatConverter* pConverter, ID2D1Bitmap1*& pBitmap) const;
         HResultHandler SetTargetBitmap(const SwapChain& swapChain);

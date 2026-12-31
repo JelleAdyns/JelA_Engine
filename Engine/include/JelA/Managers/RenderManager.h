@@ -24,8 +24,10 @@ namespace jela
 
         explicit RenderManager(GameWindow* pWindow);
 
+        Color GetColor() const;
+        Color GetBackgroundColor() const;
         void SetColor(Color newColor) const;
-        void SetBackGroundColor(Color newColor);
+        void SetBackgroundColor(Color newColor);
 
         void DrawLine(const Point2f& firstPoint, const Point2f& secondPoint, float lineThickness = 1.f, const StrokeStyle* = nullptr) const;
         void DrawLine(float firstX, float firstY, const Point2f& secondPoint, float lineThickness = 1.f, const StrokeStyle* = nullptr) const;
